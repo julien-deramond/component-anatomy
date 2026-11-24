@@ -33,12 +33,16 @@ type PartialStorybookTheme = {
  * Storybook's `useTheme`, wherever this Storybook still exposes it.
  *
  * Storybook 10 exports it from `storybook/theming`. Storybook 11 moved it to
- * `storybook/theming/emotion`, which Storybook 10 doesn't have, and kept a
- * runtime alias in the manager only: in the preview (the docs blocks) the old
- * export is gone. One static import can't serve both majors, so read it off
- * the namespace at runtime (`Reflect.get`: a member access, even by string
- * key, makes the consumer's bundler warn that the import is undefined) and
- * fall back to an empty theme, which every read below already handles.
+ * `storybook/theming/emotion`, which Storybook 10 doesn't have. At runtime 11
+ * still serves it from `storybook/theming`: the manager through its globals,
+ * the preview (the docs blocks) through the export's `browser` condition,
+ * which points at the Emotion entry since 11.0.0-beta.3 (11.0.0-alpha.9 to
+ * beta.2 had no `useTheme` there, so the blocks lost the docs theme). Its
+ * types don't declare it, though, so one static import can't serve both
+ * majors: read it off the namespace at runtime (`Reflect.get`: a member
+ * access, even by string key, makes the consumer's bundler warn that the
+ * import is undefined) and fall back to an empty theme, which every read below
+ * already handles.
  */
 const NO_THEME = {};
 const useTheme: () => unknown =
