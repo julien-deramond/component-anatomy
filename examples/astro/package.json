@@ -13,7 +13,7 @@
   "dependencies": {
     "@component-anatomy/astro": "workspace:^",
     "@component-anatomy/core": "workspace:^",
-    "@deramond.dev/astro": "^0.17.1",
+    "@deramond.dev/astro": "^0.18.2",
     "astro": "^7.4.13"
   },
   "devDependencies": {
