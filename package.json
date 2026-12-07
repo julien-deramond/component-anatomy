@@ -35,6 +35,7 @@
   },
   "pnpm": {
     "overrides": {
+      "@astrojs/astro2tsx@<0.1.4": "^0.1.5",
       "fflate@<0.7.5": "^0.7.5"
     }
   }
