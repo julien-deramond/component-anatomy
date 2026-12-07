@@ -42,7 +42,7 @@
   },
   "dependencies": {
     "@component-anatomy/core": "workspace:^",
-    "marked": "^18.2.1"
+    "marked": "^18.3.0"
   },
   "devDependencies": {
     "astro": "^7.4.13",
