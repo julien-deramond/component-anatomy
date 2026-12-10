@@ -138,6 +138,9 @@ importers:
       '@component-anatomy/core':
         specifier: workspace:^
         version: link:../core
+      marked:
+        specifier: ^18.3.0
+        version: 18.3.0
     devDependencies:
       '@storybook/addon-docs':
         specifier: 11.0.0-rc.1
@@ -160,6 +163,9 @@ importers:
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(jsdom@31.0.1)(vite@8.4.0(esbuild@0.28.2)(yaml@2.9.1))
 
 packages:
 

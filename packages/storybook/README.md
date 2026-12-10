@@ -80,6 +80,8 @@ export const Anatomy: Story = {
 
 Omit `parts` (pass `{}`) and the panel lists parts auto-discovered from `data-part` attributes, with names derived from the ids.
 
+A part's `description` is Markdown, rendered in the panel and in the `<Anatomy>` and `<AnatomyTable>` blocks: inline code, emphasis, links, lists and paragraphs. Raw HTML shows as text, and a link keeps its `href` only when it is relative or uses `http`, `https` or `mailto`.
+
 Web components work as they are: parts are found inside open shadow roots, and the panel updates when a component renders them late (Lit, Stencil) or is defined late. Set `shadowParts: true` to read the anatomy a component already exposes for `::part()` (`part="track"`) instead of adding `data-part`. Closed shadow roots can't be reached.
 
 `preset` and `theme` reach the panel and the `<Anatomy>` block too, not just the canvas overlays: the active row is accented with the same color the overlay paints. Where that color would be illegible on Storybook's own panel — `contrast` is black, the manager is dark by default — the table falls back to the most colorful alternative that meets WCAG AA, so `contrast` accents with its yellow on a dark panel and with black on a light one.

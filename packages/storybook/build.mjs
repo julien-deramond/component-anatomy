@@ -28,6 +28,7 @@ const external = [
   '@storybook/*',
   '@storybook/addon-docs/blocks',
   '@component-anatomy/core',
+  'marked',
 ];
 
 const shared = {

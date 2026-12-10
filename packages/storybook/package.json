@@ -67,10 +67,11 @@
   "scripts": {
     "build": "node build.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node build.mjs && node ../../scripts/typecheck-fixture.mjs test/consumer-types.ts && node ../../scripts/typecheck-fixture.mjs test/consumer-blocks-types.tsx && node ../../scripts/typecheck-fixture.mjs test/consumer-csf-next-types.ts"
+    "test": "vitest run && node build.mjs && node ../../scripts/typecheck-fixture.mjs test/consumer-types.ts && node ../../scripts/typecheck-fixture.mjs test/consumer-blocks-types.tsx && node ../../scripts/typecheck-fixture.mjs test/consumer-csf-next-types.ts"
   },
   "dependencies": {
-    "@component-anatomy/core": "workspace:^"
+    "@component-anatomy/core": "workspace:^",
+    "marked": "^18.3.0"
   },
   "devDependencies": {
     "@storybook/addon-docs": "11.0.0-rc.1",
@@ -79,7 +80,8 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "storybook": "11.0.0-rc.1",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   },
   "peerDependencies": {
     "@storybook/addon-docs": "^10.0.0 || ^11.0.0-0",
