@@ -87,6 +87,15 @@ export type OverlayOptions = {
   padding?: number;
 };
 
+export type MarkerRenderContext = OverlayRenderContext & {
+  number: number;
+};
+
+export type MarkerOptions = {
+  renderMarker?: (ctx: MarkerRenderContext) => string | Node | null | undefined;
+  className?: string;
+};
+
 /* ─────────────────────────── Options ─────────────────────────── */
 
 export type AnatomyOptions = {
@@ -114,6 +123,7 @@ export type AnatomyOptions = {
   theme?: AnatomyTheme;
   /** Overlay rendering options and hooks. */
   overlay?: OverlayOptions;
+  markers?: boolean | MarkerOptions;
 };
 
 export type AnatomyController = {
