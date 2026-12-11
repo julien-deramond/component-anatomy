@@ -11,7 +11,7 @@ import React from 'react';
 import * as theming from 'storybook/theming';
 import { resolvePanelAccent } from '@component-anatomy/core';
 import { Description } from './Description.js';
-import type { DescriptionStyles } from './Description.js';
+import type { DescriptionLink, DescriptionStyles } from './Description.js';
 import type {
   AnatomyPartDefinition,
   AnatomyPresetName,
@@ -165,8 +165,8 @@ const makeStyles = (p: Palette): Record<string, React.CSSProperties> => ({
   },
 });
 
-const makeDescriptionStyles = (p: Palette): DescriptionStyles => ({
-  code: makeStyles(p).code,
+const makeDescriptionStyles = (p: Palette, code: React.CSSProperties): DescriptionStyles => ({
+  code,
   link: {
     color: 'inherit',
     textDecoration: 'underline',
@@ -222,6 +222,7 @@ export type AnatomyTableProps = {
   onItemEnter?: (partId: string) => void;
   /** Called when the user leaves or blurs an entry. */
   onItemLeave?: () => void;
+  linkComponent?: DescriptionLink;
 };
 
 export const AnatomyTable: React.FC<AnatomyTableProps> = ({
@@ -231,10 +232,11 @@ export const AnatomyTable: React.FC<AnatomyTableProps> = ({
   theme,
   onItemEnter,
   onItemLeave,
+  linkComponent,
 }) => {
   const palette = usePalette();
   const styles = makeStyles(palette);
-  const descriptionStyles = makeDescriptionStyles(palette);
+  const descriptionStyles = makeDescriptionStyles(palette, styles.code);
   const accent = useAccent(palette, preset, theme);
 
   return (
@@ -276,7 +278,7 @@ export const AnatomyTable: React.FC<AnatomyTableProps> = ({
               </div>
               {part.description && (
                 <div style={styles.description}>
-                  <Description source={part.description} styles={descriptionStyles} />
+                  <Description source={part.description} styles={descriptionStyles} link={linkComponent} />
                 </div>
               )}
             </li>

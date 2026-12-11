@@ -53,7 +53,7 @@ export const MarkdownDescriptions: Story = {
         {
           id: 'badge',
           name: 'Badge',
-          description: 'A counter. See the [Tabs anatomy](?path=/story/components-tabs--anatomy) for another one.',
+          description: 'A counter. See the [Tabs anatomy](?path=/story/components-tabs--auto-discovered) for another one.',
         },
       ],
     } satisfies AnatomyParameters,

@@ -38,7 +38,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { addons } from 'storybook/preview-api';
-import { Canvas, Unstyled, useOf } from '@storybook/addon-docs/blocks';
+import { AnchorMdx, Canvas, Unstyled, useOf } from '@storybook/addon-docs/blocks';
 import type { Of } from '@storybook/addon-docs/blocks';
 import type { AnatomyPartDefinition } from '@component-anatomy/core';
 
@@ -47,6 +47,9 @@ import { matchesStory } from './channel.js';
 import type { PartEnterEvent, PartsEvent, StoryScopedEvent } from './channel.js';
 import { AnatomyCode, AnatomyMessage, AnatomyTable as AnatomyTablePrimitive } from './AnatomyTable.js';
 import type { AnatomyParameters } from './types.js';
+import type { DescriptionLink } from './Description.js';
+
+const DocsLink: DescriptionLink = (props) => <AnchorMdx {...props} target="_self" />;
 
 export type AnatomyTableProps = {
   /**
@@ -207,6 +210,7 @@ export const AnatomyTable: React.FC<AnatomyTableProps> = ({ of, parts: partsProp
         theme={params?.theme}
         onItemEnter={emitHover}
         onItemLeave={emitLeave}
+        linkComponent={DocsLink}
       />
     </Unstyled>
   );

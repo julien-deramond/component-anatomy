@@ -1,5 +1,6 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { marked } from 'marked';
 import { describe, expect, it } from 'vitest';
 import { Description, isSafeHref } from '../src/Description.js';
 import type { DescriptionStyles } from '../src/Description.js';
@@ -49,6 +50,25 @@ describe('Description', () => {
     expect(html).not.toContain('href');
     expect(html).toContain('click');
   });
+
+  it('renders links with the given link element', () => {
+    const Link = ({ href, children }: { href: string; children?: React.ReactNode }) => (
+      <span data-href={href}>{children}</span>
+    );
+    const html = renderToStaticMarkup(
+      <Description source="[docs](?path=/docs/button)" styles={styles} link={Link} />
+    );
+    expect(html).toContain('<span data-href="?path=/docs/button">docs</span>');
+  });
+
+  it('ignores options set on the global marked instance', () => {
+    marked.use({ gfm: false });
+    try {
+      expect(render('~~gone~~')).toContain('<del>gone</del>');
+    } finally {
+      marked.setOptions(marked.getDefaults());
+    }
+  });
 });
 
 describe('isSafeHref', () => {
@@ -64,5 +84,7 @@ describe('isSafeHref', () => {
     expect(isSafeHref('javascript:alert(1)')).toBe(false);
     expect(isSafeHref(' JavaScript:alert(1)')).toBe(false);
     expect(isSafeHref('data:text/html,hi')).toBe(false);
+    expect(isSafeHref('java\tscript:alert(1)')).toBe(false);
+    expect(isSafeHref('\u0000javascript:alert(1)')).toBe(false);
   });
 });
