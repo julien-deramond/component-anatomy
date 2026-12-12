@@ -38,7 +38,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { addons } from 'storybook/preview-api';
-import { Canvas, Unstyled, useOf } from '@storybook/addon-docs/blocks';
+import { AnchorMdx, Canvas, Unstyled, useOf } from '@storybook/addon-docs/blocks';
 import type { Of } from '@storybook/addon-docs/blocks';
 import type { AnatomyPartDefinition } from '@component-anatomy/core';
 
@@ -47,6 +47,13 @@ import { matchesStory } from './channel.js';
 import type { PartEnterEvent, PartsEvent, StoryScopedEvent } from './channel.js';
 import { AnatomyCode, AnatomyMessage, AnatomyTable as AnatomyTablePrimitive } from './AnatomyTable.js';
 import type { AnatomyParameters } from './types.js';
+import { isExternalHref } from './Description.js';
+import type { DescriptionLink } from './Description.js';
+
+// AnchorMdx routes a relative link (`?path=…`) through Storybook's channel. A link with a
+// scheme or a protocol-relative one stays a plain link that leaves the preview iframe.
+const DocsLink: DescriptionLink = (props) =>
+  isExternalHref(props.href) ? <a {...props} target="_top" /> : <AnchorMdx {...props} target="_self" />;
 
 export type AnatomyTableProps = {
   /**
@@ -207,6 +214,7 @@ export const AnatomyTable: React.FC<AnatomyTableProps> = ({ of, parts: partsProp
         theme={params?.theme}
         onItemEnter={emitHover}
         onItemLeave={emitLeave}
+        linkComponent={DocsLink}
       />
     </Unstyled>
   );

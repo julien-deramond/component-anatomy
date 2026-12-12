@@ -235,7 +235,7 @@ Full token table and recipes: [customization guide](https://julien-deramond.gith
 ## Framework integrations
 
 - **Astro** — `<ComponentAnatomy parts={...} preset theme overlayLabel>` with SSR Markdown descriptions, sticky active pill, `header` slot. [Guide](https://julien-deramond.github.io/component-anatomy/docs/astro)
-- **Storybook 10/11** — `parameters.anatomy = { parts, preset, theme, root, disable }`, auto-discovery included, any renderer. Plus an `<Anatomy of={…} />` doc block for MDX pages. [Guide](https://julien-deramond.github.io/component-anatomy/docs/storybook)
+- **Storybook 10/11** — `parameters.anatomy = { parts, preset, theme, root, disable }`, auto-discovery included, any renderer, Markdown descriptions. Plus an `<Anatomy of={…} />` doc block for MDX pages. [Guide](https://julien-deramond.github.io/component-anatomy/docs/storybook)
 - **React/Vue/Svelte** — use the core in a mount effect; dedicated wrappers are on the roadmap.
 
 ## Real-world examples

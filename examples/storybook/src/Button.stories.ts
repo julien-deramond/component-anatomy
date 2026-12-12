@@ -39,3 +39,23 @@ export const CustomTheme: Story = {
     } satisfies AnatomyParameters,
   },
 };
+
+export const MarkdownDescriptions: Story = {
+  parameters: {
+    anatomy: {
+      parts: [
+        { id: 'icon', name: 'Icon', description: 'Set with `icon`. Use a **filled** glyph so it reads at small sizes.' },
+        {
+          id: 'label',
+          name: 'Label',
+          description: 'The visible action text.\n\n- Keep it a verb\n- Keep it under _three_ words',
+        },
+        {
+          id: 'badge',
+          name: 'Badge',
+          description: 'A counter. See the [Tabs anatomy](?path=/story/components-tabs--auto-discovered) for another one.',
+        },
+      ],
+    } satisfies AnatomyParameters,
+  },
+};
