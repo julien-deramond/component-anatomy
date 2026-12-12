@@ -222,6 +222,7 @@ export type AnatomyTableProps = {
   onItemEnter?: (partId: string) => void;
   /** Called when the user leaves or blurs an entry. */
   onItemLeave?: () => void;
+  /** The element that renders links in descriptions. Defaults to `a`; the docs blocks pass one that navigates inside Storybook. */
   linkComponent?: DescriptionLink;
 };
 

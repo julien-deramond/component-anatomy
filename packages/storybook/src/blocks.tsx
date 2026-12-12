@@ -49,7 +49,12 @@ import { AnatomyCode, AnatomyMessage, AnatomyTable as AnatomyTablePrimitive } fr
 import type { AnatomyParameters } from './types.js';
 import type { DescriptionLink } from './Description.js';
 
-const DocsLink: DescriptionLink = (props) => <AnchorMdx {...props} target="_self" />;
+// AnchorMdx routes a relative link (`?path=…`) through Storybook's channel. A link with a
+// scheme or a protocol-relative one stays a plain link that leaves the preview iframe.
+const hasScheme = /^([a-z][a-z0-9+.-]*:|\/\/)/i;
+
+const DocsLink: DescriptionLink = (props) =>
+  hasScheme.test(props.href) ? <a {...props} target="_top" /> : <AnchorMdx {...props} target="_self" />;
 
 export type AnatomyTableProps = {
   /**
