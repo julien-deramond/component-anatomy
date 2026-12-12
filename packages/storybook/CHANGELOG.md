@@ -1,5 +1,15 @@
 # @component-anatomy/storybook
 
+## 0.6.0
+
+### Minor Changes
+
+- [#98](https://github.com/julien-deramond/component-anatomy/pull/98) [`df95aa8`](https://github.com/julien-deramond/component-anatomy/commit/df95aa8d0e61075815a8a86d3409ebd5013d3a4b) Thanks [@sjuareza11](https://github.com/sjuareza11)! - The panel and the docs blocks render a part's `description` as Markdown, as the core types document and the Astro integration already does. Raw HTML in a description shows as text, and a link keeps its `href` only when it is relative or uses `http`, `https` or `mailto`.
+
+### Patch Changes
+
+- [#88](https://github.com/julien-deramond/component-anatomy/pull/88) [`4645634`](https://github.com/julien-deramond/component-anatomy/commit/46456341ca4823feee8ed2e3b49fc90b53bc18b5) Thanks [@dependabot](https://github.com/apps/dependabot)! - The anatomy table no longer breaks the docs blocks on Storybook 11.0.0-alpha.9 and later, where `useTheme` moved out of `storybook/theming`. Storybook 10 is unchanged.
+
 ## 0.5.0
 
 ### Minor Changes
