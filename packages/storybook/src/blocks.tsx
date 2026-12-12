@@ -47,14 +47,13 @@ import { matchesStory } from './channel.js';
 import type { PartEnterEvent, PartsEvent, StoryScopedEvent } from './channel.js';
 import { AnatomyCode, AnatomyMessage, AnatomyTable as AnatomyTablePrimitive } from './AnatomyTable.js';
 import type { AnatomyParameters } from './types.js';
+import { isExternalHref } from './Description.js';
 import type { DescriptionLink } from './Description.js';
 
 // AnchorMdx routes a relative link (`?path=…`) through Storybook's channel. A link with a
 // scheme or a protocol-relative one stays a plain link that leaves the preview iframe.
-const hasScheme = /^([a-z][a-z0-9+.-]*:|\/\/)/i;
-
 const DocsLink: DescriptionLink = (props) =>
-  hasScheme.test(props.href) ? <a {...props} target="_top" /> : <AnchorMdx {...props} target="_self" />;
+  isExternalHref(props.href) ? <a {...props} target="_top" /> : <AnchorMdx {...props} target="_self" />;
 
 export type AnatomyTableProps = {
   /**

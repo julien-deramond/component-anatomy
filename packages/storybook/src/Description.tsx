@@ -20,10 +20,38 @@ export type DescriptionLink = React.ElementType<{
 const SAFE_SCHEMES = new Set(['http', 'https', 'mailto']);
 const md = new Marked();
 
+// URL parsers ignore these characters, so a scheme split by them still counts.
+const stripIgnored = (href: string): string => href.replace(/[\u0000-\u0020\u007f]/g, '');
+
 export function isSafeHref(href: string): boolean {
-  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(href.replace(/[\u0000-\u0020\u007f]/g, ''));
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(stripIgnored(href));
   return scheme === null || SAFE_SCHEMES.has(scheme[1].toLowerCase());
 }
+
+/** Whether a link leaves the page: it has a scheme or is protocol-relative (`//host`, `\\host`). */
+export function isExternalHref(href: string): boolean {
+  return /^([a-z][a-z0-9+.-]*:|[\\/]{2})/i.test(stripIgnored(href));
+}
+
+// marked decodes numeric character references but leaves named ones for the
+// browser's HTML parser. React renders text as is, so decode the common ones.
+const ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: '\u00a0',
+};
+
+const decodeEntities = (text: string): string =>
+  text.replace(/&(amp|lt|gt|quot|apos|nbsp);/g, (_, name: string) => ENTITIES[name]);
+
+const renderCheckbox = (token: Tokens.Checkbox, key: number): React.ReactNode => (
+  <React.Fragment key={key}>
+    <input type="checkbox" checked={token.checked} disabled readOnly />{' '}
+  </React.Fragment>
+);
 
 function renderInline(
   tokens: Token[],
@@ -37,9 +65,11 @@ function renderInline(
         return text.tokens ? (
           <React.Fragment key={index}>{renderInline(text.tokens, styles, Link)}</React.Fragment>
         ) : (
-          text.text
+          decodeEntities(text.text)
         );
       }
+      case 'checkbox':
+        return renderCheckbox(token as Tokens.Checkbox, index);
       case 'escape':
         return (token as Tokens.Escape).text;
       case 'codespan':
@@ -59,8 +89,14 @@ function renderInline(
       case 'link': {
         const link = token as Tokens.Link;
         const children = renderInline(link.tokens, styles, Link);
-        return isSafeHref(link.href) ? (
-          <Link key={index} href={link.href} title={link.title ?? undefined} style={styles.link}>
+        const href = decodeEntities(link.href);
+        return isSafeHref(href) ? (
+          <Link
+            key={index}
+            href={href}
+            title={link.title ? decodeEntities(link.title) : undefined}
+            style={styles.link}
+          >
             {children}
           </Link>
         ) : (
@@ -68,7 +104,7 @@ function renderInline(
         );
       }
       case 'image':
-        return (token as Tokens.Image).text;
+        return decodeEntities((token as Tokens.Image).text);
       default:
         return 'text' in token && typeof token.text === 'string' ? token.text : token.raw;
     }
@@ -81,7 +117,10 @@ function renderBlocks(
   Link: DescriptionLink,
   tight = false
 ): React.ReactNode[] {
-  const blocks = tokens.filter((token) => token.type !== 'space' && token.type !== 'hr');
+  // A `def` is a reference definition (`[id]: url`): its links already carry the URL.
+  const blocks = tokens.filter(
+    (token) => token.type !== 'space' && token.type !== 'hr' && token.type !== 'def'
+  );
   return blocks.map((token, index) => {
     const paragraph = { ...styles.paragraph, marginTop: index === 0 ? 0 : 4 };
     switch (token.type) {
@@ -102,6 +141,8 @@ function renderBlocks(
           </p>
         );
       }
+      case 'checkbox':
+        return renderCheckbox(token as Tokens.Checkbox, index);
       case 'heading':
         return (
           <p key={index} style={paragraph}>

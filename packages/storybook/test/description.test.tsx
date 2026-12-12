@@ -2,7 +2,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { marked } from 'marked';
 import { describe, expect, it } from 'vitest';
-import { Description, isSafeHref } from '../src/Description.js';
+import { Description, isExternalHref, isSafeHref } from '../src/Description.js';
 import type { DescriptionStyles } from '../src/Description.js';
 
 const styles: DescriptionStyles = {
@@ -61,6 +61,25 @@ describe('Description', () => {
     expect(html).toContain('<span data-href="?path=/docs/button">docs</span>');
   });
 
+  it('hides reference definitions and keeps their links', () => {
+    const html = render('See [docs][d].\n\n[d]: https://example.com');
+    expect(html).toBe(
+      '<p style="margin:0;margin-top:0">See <a href="https://example.com" style="color:inherit">docs</a>.</p>'
+    );
+  });
+
+  it('renders task list items with a read-only checkbox', () => {
+    const box = (checked: boolean) => `<input type="checkbox" disabled="" readOnly=""${checked ? ' checked=""' : ''}/> `;
+    expect(render('- [ ] todo\n- [x] done')).toContain(`<li>${box(false)}todo</li><li>${box(true)}done</li>`);
+    expect(render('- [ ] todo\n\n- [x] done')).toContain(`<li><p style="margin:0;margin-top:0">${box(false)}todo</p></li>`);
+  });
+
+  it('decodes named entities in text, titles and hrefs but not in code', () => {
+    const html = render('Use &lt;Button&gt; &amp; [x](https://e.x/?a=1&amp;b=2 "A &amp; B"), not `&amp;`.');
+    expect(html).toContain('Use &lt;Button&gt; &amp; <a href="https://e.x/?a=1&amp;b=2" title="A &amp; B"');
+    expect(html).toContain('<code style="font-family:monospace">&amp;amp;</code>');
+  });
+
   it('ignores options set on the global marked instance', () => {
     marked.use({ gfm: false });
     try {
@@ -86,5 +105,21 @@ describe('isSafeHref', () => {
     expect(isSafeHref('data:text/html,hi')).toBe(false);
     expect(isSafeHref('java\tscript:alert(1)')).toBe(false);
     expect(isSafeHref('\u0000javascript:alert(1)')).toBe(false);
+  });
+});
+
+describe('isExternalHref', () => {
+  it('treats links with a scheme or protocol-relative links as external', () => {
+    expect(isExternalHref('https://example.com')).toBe(true);
+    expect(isExternalHref('mailto:a@example.com')).toBe(true);
+    expect(isExternalHref('\thttps://example.com')).toBe(true);
+    expect(isExternalHref('//example.com')).toBe(true);
+    expect(isExternalHref('\\\\example.com')).toBe(true);
+  });
+
+  it('treats relative links as internal', () => {
+    expect(isExternalHref('?path=/story/button--primary')).toBe(false);
+    expect(isExternalHref('#anatomy')).toBe(false);
+    expect(isExternalHref('/docs')).toBe(false);
   });
 });
