@@ -133,3 +133,28 @@ function demo(id: string) {
     });
   });
 }
+
+/* ────────────────────── 5. Field — numbered markers ────────────────────── */
+{
+  const { root, panel } = demo('demo-markers');
+  const parts: AnatomyPartDefinition[] = [
+    { id: 'label', name: 'Label', description: 'Names the field.' },
+    { id: 'container', name: 'Container', description: 'Holds the icon and the input.' },
+    { id: 'leading-icon', name: 'Leading icon', description: 'Optional hint about the expected value.' },
+    { id: 'input', name: 'Input', description: 'Where the value is typed.' },
+    { id: 'hint', name: 'Hint', description: 'Help text under the field.' },
+  ];
+  buildPanel(panel, parts);
+  createAnatomy({ root, panel, parts, markers: true });
+
+  panel.querySelectorAll<HTMLElement>('[data-anatomy-number]').forEach((entry) => {
+    const name = entry.querySelector<HTMLElement>('.panel-name')!;
+    name.textContent = `${entry.dataset.anatomyNumber}. ${name.textContent}`;
+    entry.setAttribute('aria-label', `${entry.dataset.anatomyNumber}, ${name.textContent.split('. ')[1]}`);
+  });
+
+  const field = root.querySelector<HTMLElement>('.field--movable')!;
+  document.getElementById('move-field')!.addEventListener('click', () => {
+    field.classList.toggle('field--moved');
+  });
+}

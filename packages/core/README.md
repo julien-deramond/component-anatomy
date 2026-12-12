@@ -64,6 +64,7 @@ const anatomy = createAnatomy({
 | `preset` | `'default' \| 'minimal' \| 'contrast' \| 'blueprint'` | No | Named visual preset |
 | `theme` | `AnatomyTheme` | No | Theme token overrides, e.g. `{ accent: '#0d9488' }` |
 | `overlay` | `OverlayOptions` | No | Overlay hooks: `label`, `padding`, `className`, `renderLabel`, `decorateOverlay` |
+| `markers` | `boolean \| MarkerOptions` | No | Number every part at once. Default `false`. See [Numbered markers](#numbered-markers) |
 
 ### `AnatomyController`
 
@@ -100,6 +101,29 @@ createAnatomy({
 ```
 
 Full token table: [customization guide](https://julien-deramond.github.io/component-anatomy/docs/customization).
+
+### Numbered markers
+
+Hovering shows one part at a time. With `markers`, every part gets a numbered badge on a corner of its element, all at once, so the anatomy also reads on a touch screen, in a screenshot or on a slide. Off by default: dense components get crowded fast.
+
+```js
+createAnatomy({ root, panel, parts, markers: true });
+
+// Custom content and class
+createAnatomy({
+  root,
+  markers: {
+    className: 'my-marker',
+    renderMarker: ({ number, part, index }) => (part.id === 'mark' ? `${number}.${index + 1}` : null),
+  },
+});
+```
+
+- Numbers follow `parts`, else the order of the panel's `data-anatomy-item` entries, else the order the parts appear in the DOM. Every element of a shared part gets the same number.
+- With markers on, each panel entry gets `data-anatomy-number`, so the panel can show the number too. Markers are `aria-hidden`, so add the number to the entry's accessible name if you show it.
+- Badges never take the pointer, and two badges that would overlap are moved to another corner.
+- Badges follow their part when it resizes, when its `class` or `style` changes, and during CSS transitions and animations. They are clipped to `root` and to any ancestor that clips its overflow.
+- Badges use the label tokens: `--ca-label-bg`, `--ca-label-fg`, `--ca-label-font` and `--ca-label-font-size`.
 
 ### `AnatomyPartDefinition`
 

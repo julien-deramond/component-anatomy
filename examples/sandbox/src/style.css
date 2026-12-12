@@ -181,3 +181,6 @@ code {
   width: 20px; height: 20px; border-radius: 50%;
   color: #6b7280; cursor: pointer; line-height: 1;
 }
+
+.field--movable { transition: transform 600ms ease; }
+.field--moved { transform: translateX(80px); }
