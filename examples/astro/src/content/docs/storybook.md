@@ -66,7 +66,7 @@ Hover a part in the panel → the canvas element is highlighted. Hover the eleme
 
 | Key | Type | Description |
 |---|---|---|
-| `parts` | `AnatomyPartDefinition[]` | Part list. Omit to auto-discover from `data-part`. |
+| `parts` | `AnatomyPartDefinition[]` | Part list. Descriptions accept Markdown. Omit to auto-discover from `data-part`. |
 | `preset` | `string` | `default` | `minimal` | `contrast` | `blueprint`. |
 | `theme` | `AnatomyTheme` | Token overrides for the overlays and the panel accent, e.g. `{ accent: "#0d9488" }`. |
 | `overlayLabel` | `boolean` | Show the floating name chip. Default true. |
@@ -74,6 +74,8 @@ Hover a part in the panel → the canvas element is highlighted. Hover the eleme
 | `shadowParts` | `boolean` | Also read the native `part` attribute inside web components' shadow roots. Default false. |
 | `root` | `string` | CSS selector narrowing the anatomy root inside the canvas. |
 | `disable` | `boolean` | Turn the addon off for a story. |
+
+A part's `description` is Markdown, rendered in the panel and in the docs blocks: inline code, emphasis, links, lists and paragraphs. Raw HTML shows as text, and a link keeps its `href` only when it is relative or uses `http`, `https` or `mailto`. In the docs blocks, a relative link such as `?path=/story/…` opens the story in place.
 
 Parameters follow Storybook's normal inheritance: set project-wide defaults in `.storybook/preview.ts`, per-component defaults in `meta.parameters`, and per-story overrides in `story.parameters`. Typed as `AnatomyParameters`:
 
