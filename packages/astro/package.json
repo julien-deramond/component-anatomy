@@ -42,10 +42,10 @@
   },
   "dependencies": {
     "@component-anatomy/core": "workspace:^",
-    "marked": "^18.3.0"
+    "marked": "^18.4.0"
   },
   "devDependencies": {
-    "astro": "^7.4.13",
+    "astro": "^7.4.14",
     "typescript": "^7.0.2"
   },
   "peerDependencies": {
