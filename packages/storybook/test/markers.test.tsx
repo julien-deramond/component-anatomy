@@ -140,6 +140,17 @@ describe('the table with markers', () => {
     expect(entries[1].hasAttribute('data-anatomy-number')).toBe(false);
   });
 
+  it('gives every number the width of the longest, so the names line up', () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({ id: `p${i}`, name: `Part ${i}`, description: `About part ${i}.` }));
+    const entries = renderTable({ parts: many, markerOrder: markerOrder({ parts: many }, []) });
+    const widths = entries.map((li) => (li.querySelector('span') as HTMLElement).style.width);
+    expect(new Set(widths).size).toBe(1);
+    expect(parseFloat(widths[0])).toBeGreaterThan(20);
+    const paddings = entries.map((li) => (li.children[1] as HTMLElement).style.paddingLeft);
+    expect(new Set(paddings).size).toBe(1);
+    expect(parseFloat(paddings[0])).toBe(parseFloat(widths[0]) + 8);
+  });
+
   it('numbers from the discovered order when the story lists no parts', () => {
     expect(markerOrder({}, parts)).toEqual(['track', 'fill', 'thumb']);
     expect(markerOrder({ parts: [parts[2]] }, parts)).toEqual(['thumb']);

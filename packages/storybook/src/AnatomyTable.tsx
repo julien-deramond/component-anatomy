@@ -100,6 +100,8 @@ function useAccent(palette: Palette, preset?: AnatomyPresetName, theme?: Anatomy
 
 const HEADER_GAP = 8;
 const NUMBER_SIZE = 20;
+/** About one digit of the 11px monospace number, plus the pill's padding. */
+const numberWidth = (largest: number) => Math.max(NUMBER_SIZE, String(largest).length * 7 + 10);
 
 const makeStyles = (p: Palette): Record<string, React.CSSProperties> => ({
   container: {
@@ -153,7 +155,6 @@ const makeStyles = (p: Palette): Record<string, React.CSSProperties> => ({
   // overlay label color, which isn't checked against this surface.
   number: {
     boxSizing: 'border-box',
-    minWidth: NUMBER_SIZE,
     height: NUMBER_SIZE,
     padding: '0 5px',
     borderRadius: NUMBER_SIZE / 2,
@@ -273,6 +274,9 @@ export const AnatomyTable: React.FC<AnatomyTableProps> = ({
   const descriptionStyles = makeDescriptionStyles(palette, styles.code);
   const accent = useAccent(palette, preset, theme);
 
+  // Every number gets the width of the longest one, so names and descriptions line up.
+  const width = numberWidth(markerOrder?.length ?? 1);
+
   return (
     <div style={styles.container}>
       <ul style={styles.list} role="list" aria-label="Anatomy parts">
@@ -316,6 +320,7 @@ export const AnatomyTable: React.FC<AnatomyTableProps> = ({
                   <span
                     style={{
                       ...styles.number,
+                      width,
                       color: active ? accent : undefined,
                       borderColor: active ? accent : palette.border,
                     }}
@@ -333,7 +338,7 @@ export const AnatomyTable: React.FC<AnatomyTableProps> = ({
                   style={
                     number === undefined
                       ? styles.description
-                      : { ...styles.description, paddingLeft: NUMBER_SIZE + HEADER_GAP }
+                      : { ...styles.description, paddingLeft: width + HEADER_GAP }
                   }
                 >
                   <Description source={part.description} styles={descriptionStyles} link={linkComponent} />
