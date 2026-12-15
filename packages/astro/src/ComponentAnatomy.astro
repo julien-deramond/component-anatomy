@@ -22,6 +22,11 @@ export interface Props {
    * a web component's open shadow root as a part id. Default: false.
    */
   shadowParts?: boolean;
+  /**
+   * Show a numbered badge on every part at once, and the same number before
+   * each name in the panel. Numbers follow the order of `parts`. Default: false.
+   */
+  markers?: boolean;
 }
 
 const {
@@ -32,6 +37,7 @@ const {
   theme,
   overlayLabel = true,
   shadowParts = false,
+  markers = false,
 } = Astro.props;
 
 const instanceId = `ca-${Math.random().toString(36).slice(2, 9)}`;
@@ -44,7 +50,8 @@ const themeVars = resolveThemeVars(preset, theme);
 const themeStyle = Object.entries(themeVars)
   .map(([k, v]) => `${k}: ${v};`)
   .join(' ');
-const clientConfig = JSON.stringify({ preset, theme, overlayLabel, shadowParts });
+// `markers` is left out when off, like an unset preset, so the markup stays as it was.
+const clientConfig = JSON.stringify({ preset, theme, overlayLabel, shadowParts, markers: markers || undefined });
 
 const renderedParts = await Promise.all(
   (parts ?? []).map(async (part) => ({
@@ -88,16 +95,18 @@ const renderedParts = await Promise.all(
       aria-label="Anatomy parts"
     >
       {renderedParts.length > 0
-        ? renderedParts.map((part) => (
+        ? renderedParts.map((part, i) => (
             <div
-              class="ca-part-entry"
+              class:list={['ca-part-entry', { 'ca-part-entry--numbered': markers }]}
               data-anatomy-item={part.id}
               role="listitem"
               tabindex="0"
-              aria-label={part.name}
+              aria-label={markers ? `${i + 1}, ${part.name}` : part.name}
             >
               <div class="ca-part-header">
-                <span class="ca-part-indicator" aria-hidden="true"></span>
+                {markers
+                  ? <span class="ca-part-number">{i + 1}</span>
+                  : <span class="ca-part-indicator" aria-hidden="true"></span>}
                 <span class="ca-part-name">{part.name}</span>
                 <code class="ca-part-id">{part.id}</code>
               </div>
@@ -253,6 +262,25 @@ const renderedParts = await Promise.all(
     transition: background 120ms ease, border-color 120ms ease;
   }
 
+  /* With markers, the part's number takes the dot's place: the badge the canvas shows. */
+  .ca-part-number {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 10px;
+    background: var(--ca-label-bg, #4f46e5);
+    color: var(--ca-label-fg, #fff);
+    font-family: var(--ca-label-font, ui-monospace, 'Cascadia Code', 'Fira Mono', monospace);
+    font-size: var(--ca-label-font-size, 11px);
+    font-weight: 600;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
   .ca-part-entry[data-active] .ca-part-indicator {
     background: var(--ca-panel-accent, var(--ca-label-bg, #4f46e5));
     border-color: var(--ca-panel-accent, var(--ca-label-bg, #4f46e5));
@@ -293,6 +321,10 @@ const renderedParts = await Promise.all(
     line-height: 1.7;
     color: var(--ca-part-desc-color, #4b5563);
     padding-left: 16px; /* aligns with text after the indicator dot */
+  }
+
+  .ca-part-entry--numbered .ca-part-description {
+    padding-left: 28px; /* aligns with text after the number */
   }
 
   .ca-part-description :global(p) { margin: 0 0 0.5em; }
@@ -394,6 +426,7 @@ const renderedParts = await Promise.all(
         theme?: object;
         overlayLabel?: boolean;
         shadowParts?: boolean;
+        markers?: boolean;
       } = {};
       try {
         config = JSON.parse(root.dataset.anatomyConfig ?? '{}');
@@ -409,6 +442,7 @@ const renderedParts = await Promise.all(
         theme,
         shadowParts: config.shadowParts === true,
         overlay: { label: config.overlayLabel !== false },
+        markers: config.markers === true,
       });
 
       // A web component may render its shadow root after this ran (Lit, Stencil),
