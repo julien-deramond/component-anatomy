@@ -20,6 +20,7 @@ import { createAnatomy } from '@component-anatomy/core';
 
 import { EVENTS, PARAM_KEY } from './constants.js';
 import { matchesStory } from './channel.js';
+import { markersFor } from './markers.js';
 import type { HoverItemEvent, StoryScopedEvent } from './channel.js';
 import type { AnatomyParameters } from './types.js';
 
@@ -46,6 +47,7 @@ export const withComponentAnatomy = (
       root,
       parts: params.parts,
       shadowParts: params.shadowParts,
+      markers: markersFor(canvas, params),
       preset: params.preset,
       theme: params.theme,
       overlay: {

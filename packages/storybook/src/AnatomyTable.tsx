@@ -18,6 +18,8 @@ import type {
   AnatomyTheme,
 } from '@component-anatomy/core';
 
+import { markerNumber } from './markers.js';
+
 /**
  * The subset of Storybook's theme this table reads. Typed loosely on purpose:
  * `useTheme()` resolves to an empty `Theme` interface (Emotion augmentation),
@@ -96,6 +98,9 @@ function useAccent(palette: Palette, preset?: AnatomyPresetName, theme?: Anatomy
   });
 }
 
+const HEADER_GAP = 8;
+const NUMBER_SIZE = 20;
+
 const makeStyles = (p: Palette): Record<string, React.CSSProperties> => ({
   container: {
     padding: '12px 16px',
@@ -134,7 +139,7 @@ const makeStyles = (p: Palette): Record<string, React.CSSProperties> => ({
   header: {
     display: 'flex',
     alignItems: 'center',
-    gap: 8,
+    gap: HEADER_GAP,
   },
   indicator: {
     width: 8,
@@ -143,6 +148,26 @@ const makeStyles = (p: Palette): Record<string, React.CSSProperties> => ({
     border: `2px solid ${p.border}`,
     flexShrink: 0,
     transition: 'background 120ms ease, border-color 120ms ease',
+  },
+  // The canvas badge's pill, outlined rather than filled: its fill is the
+  // overlay label color, which isn't checked against this surface.
+  number: {
+    boxSizing: 'border-box',
+    minWidth: NUMBER_SIZE,
+    height: NUMBER_SIZE,
+    padding: '0 5px',
+    borderRadius: NUMBER_SIZE / 2,
+    border: `1px solid ${p.border}`,
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+    fontFamily: p.fontMono,
+    fontSize: 11,
+    fontWeight: 600,
+    fontVariantNumeric: 'tabular-nums',
+    lineHeight: 1,
+    transition: 'color 120ms ease, border-color 120ms ease',
   },
   name: {
     fontWeight: 700,
@@ -218,6 +243,13 @@ export type AnatomyTableProps = {
   preset?: AnatomyPresetName;
   /** The story's `anatomy.theme` — token overrides on top of the preset. */
   theme?: AnatomyTheme;
+  /**
+   * Part ids in the order the canvas numbers its markers, when markers are
+   * on: each entry whose id is listed shows its number before its name, and
+   * its accessible name starts with it ("1, Track"). Omit it when markers
+   * are off.
+   */
+  markerOrder?: readonly string[];
   /** Called when the user hovers or focuses an entry. */
   onItemEnter?: (partId: string) => void;
   /** Called when the user leaves or blurs an entry. */
@@ -231,6 +263,7 @@ export const AnatomyTable: React.FC<AnatomyTableProps> = ({
   activeId = null,
   preset,
   theme,
+  markerOrder,
   onItemEnter,
   onItemLeave,
   linkComponent,
@@ -245,12 +278,17 @@ export const AnatomyTable: React.FC<AnatomyTableProps> = ({
       <ul style={styles.list} role="list" aria-label="Anatomy parts">
         {parts.map((part) => {
           const active = activeId === part.id;
+          const number = markerOrder ? markerNumber(markerOrder, part.id) : undefined;
           return (
             <li
               key={part.id}
               role="listitem"
               tabIndex={0}
-              aria-label={part.name}
+              // The canvas badges are `aria-hidden`, so the number has to be
+              // in the name a screen reader announces on focus.
+              aria-label={number === undefined ? part.name : `${number}, ${part.name}`}
+              // Like core's panel entries, for anyone styling or testing the table.
+              data-anatomy-number={number}
               style={{
                 ...styles.entry,
                 background: active ? `color-mix(in srgb, ${accent} 7%, transparent)` : undefined,
@@ -264,21 +302,40 @@ export const AnatomyTable: React.FC<AnatomyTableProps> = ({
               onBlur={() => onItemLeave?.()}
             >
               <div style={styles.header}>
-                <span
-                  aria-hidden="true"
-                  style={{
-                    ...styles.indicator,
-                    background: active ? accent : undefined,
-                    borderColor: active ? accent : palette.border,
-                  }}
-                />
+                {number === undefined ? (
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      ...styles.indicator,
+                      background: active ? accent : undefined,
+                      borderColor: active ? accent : palette.border,
+                    }}
+                  />
+                ) : (
+                  // Takes the indicator's place and its active state.
+                  <span
+                    style={{
+                      ...styles.number,
+                      color: active ? accent : undefined,
+                      borderColor: active ? accent : palette.border,
+                    }}
+                  >
+                    {number}
+                  </span>
+                )}
                 <span style={{ ...styles.name, color: active ? accent : undefined }}>
                   {part.name}
                 </span>
                 <code style={styles.id}>{part.id}</code>
               </div>
               {part.description && (
-                <div style={styles.description}>
+                <div
+                  style={
+                    number === undefined
+                      ? styles.description
+                      : { ...styles.description, paddingLeft: NUMBER_SIZE + HEADER_GAP }
+                  }
+                >
                   <Description source={part.description} styles={descriptionStyles} link={linkComponent} />
                 </div>
               )}

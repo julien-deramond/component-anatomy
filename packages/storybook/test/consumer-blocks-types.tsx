@@ -33,7 +33,12 @@ void tableProps;
 // `sourceState`, passed through to its `<Canvas>`.
 export const CanvasAndTable = <Anatomy of={Primary} sourceState="shown" />;
 
-const props: AnatomyProps = { of: Primary, sync: true, sourceState: 'none' };
+// `markers` numbers the parts in the block's canvas and table, either way
+// overriding the story's `parameters.anatomy.markers`.
+export const WithMarkers = <Anatomy of={Primary} markers />;
+export const WithoutMarkers = <Anatomy of={Primary} markers={false} />;
+
+const props: AnatomyProps = { of: Primary, sync: true, sourceState: 'none', markers: true };
 void props;
 
 // If `dist/blocks.d.ts` went missing, `Anatomy` degrades to `any`, this
@@ -41,5 +46,10 @@ void props;
 // error itself — the check fails either way.
 // @ts-expect-error - `bogusProp` is not part of AnatomyProps
 export const Invalid = <Anatomy of={Primary} bogusProp />;
+
+// A table next to a hand-placed `<Canvas>` can't turn markers on in it, so
+// it follows the parameter and takes no `markers` prop.
+// @ts-expect-error - `markers` is an `<Anatomy>` prop only
+export const TableMarkers = <AnatomyTable of={Primary} markers />;
 
 void React;

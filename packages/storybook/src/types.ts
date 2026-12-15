@@ -40,6 +40,14 @@ export type AnatomyParameters = {
    */
   shadowParts?: boolean;
   /**
+   * Number every part at once: a badge on a corner of each part in the
+   * canvas, and the same number before each name in the anatomy panel and
+   * the doc blocks. Numbers follow `parts`, else the order the parts were
+   * discovered in. On a docs page, `<Anatomy markers>` overrides it for the
+   * block's own canvas. Default: false.
+   */
+  markers?: boolean;
+  /**
    * CSS selector to narrow the anatomy root inside the story canvas.
    * Defaults to the whole canvas element.
    */
