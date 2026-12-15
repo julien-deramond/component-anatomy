@@ -121,8 +121,8 @@ createAnatomy({
 
 - Numbers follow `parts`, else the order of the panel's `data-anatomy-item` entries, else the order the parts appear in the DOM. Every element of a shared part gets the same number, and an element with several part names shows all of its numbers ("1, 2").
 - With markers on, each panel entry gets `data-anatomy-number`, so the panel can show the number too. Markers are `aria-hidden`: if you show the number with CSS or outside the entry's text, make sure it's part of the entry's accessible name.
-- Badges never take the pointer. Each one goes just outside a corner of its part, else on the corner, else moved inside the visible area, and two badges that would overlap are moved to another corner.
-- Badges follow their part, and pause while `root` is off screen. They are clipped to `root`, to the viewport and to any ancestor that clips its overflow, and hidden when their part is, including with `visibility: hidden` or `opacity: 0`.
+- Badges never take the pointer. Each one goes just outside a corner of its part, else on the corner, else moved inside the visible area, and two badges that would overlap are moved to another corner. When nothing near a part is free, its badge sits on top of another one rather than disappear.
+- Badges follow their part, and pause while `root` is off screen. They are clipped to `root`, to the viewport and to any ancestor that clips its content (`overflow` or `contain: paint`), and hidden when their part is, including with `visibility: hidden` or `opacity: 0`. A part drawn outside `root`, like a menu that opens below it, has no badge.
 - Badges use the label tokens: `--ca-label-bg`, `--ca-label-fg`, `--ca-label-font` and `--ca-label-font-size`.
 
 ### `AnatomyPartDefinition`
