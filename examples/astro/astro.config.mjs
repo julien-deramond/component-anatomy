@@ -28,6 +28,7 @@ export default defineConfig({
         description: 'Interactive anatomy documentation for design system components.',
       },
       brand: { mark: './src/brand/mark.svg', favicons: './src/brand/favicons/' },
+      css: ['./src/styles/docs.css'],
       og: { art: './src/brand/og-art.png' },
       // The author's other tools, in a quiet row of the docs footer; the same
       // list on each of them, each leaving itself out. "More by Julien

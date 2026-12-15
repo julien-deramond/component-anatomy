@@ -1,0 +1,8 @@
+/* One content column on every page, from the content column's left edge: the docs layout centres the page in a
+   32em column from 1440 px, which puts a page without a table of contents (the demos) further right than one with
+   (the docs) and narrows both. Here the page keeps its 760 px column at every width; paragraphs keep their measure.
+   #main outranks the layout's scoped rules. */
+#main.body:not(.body--wide) > * { max-width: 760px; }
+@media (min-width: 1440px) {
+  #main.body:not(.body--wide) > * { margin-inline: 0; }
+}
