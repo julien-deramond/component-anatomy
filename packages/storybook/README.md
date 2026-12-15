@@ -178,7 +178,9 @@ Several blocks can share one page; each talks only to the story it names.
 has no such prop: it can't reach a canvas you placed yourself, so it shows
 numbers when the story's parameter is on, like that canvas. The prop takes
 effect when the story mounts, and needs the story rendered inline in the
-docs page, which is Storybook's default.
+docs page, which is Storybook's default. A story in its own iframe
+(`docs.story.inline: false`) keeps its parameter, in the canvas and in the
+table.
 
 ## Compatibility
 

@@ -143,7 +143,7 @@ import * as ButtonStories from './Button.stories';
 
 Auto-discovery reads the story as it renders, so a block relying on it needs a canvas on the same page — `<Anatomy>` brings its own, `<AnatomyTable>` needs a `<Canvas>` or `<Story>` block next to it. A block with an explicit `parts` list stands on its own. Several blocks can share one page: each talks only to the story it names.
 
-`<Anatomy of={…} markers />` turns markers on for one block, on a story that leaves them off. `<AnatomyTable>` has no such prop: it can't reach a canvas you placed yourself, so it shows numbers when the story's parameter is on, like that canvas does.
+`<Anatomy of={…} markers />` turns markers on for one block, on a story that leaves them off. `<AnatomyTable>` has no such prop: it can't reach a canvas you placed yourself, so it shows numbers when the story's parameter is on, like that canvas does. The prop needs the story rendered inline, Storybook's default: a story in its own iframe (`docs.story.inline: false`) keeps its parameter, in the canvas and in the table.
 
 ## Live examples
 

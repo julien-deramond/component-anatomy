@@ -5,7 +5,7 @@
  */
 import type { AnatomyPartDefinition } from '@component-anatomy/core';
 
-import { MARKERS_ATTRIBUTE } from './constants.js';
+import { MARKERS_ATTRIBUTE, PARAM_KEY } from './constants.js';
 import type { AnatomyParameters } from './types.js';
 
 /**
@@ -25,6 +25,24 @@ export function markersFor(canvas: Element, params: AnatomyParameters): boolean 
   if (fromBlock === 'true') return true;
   if (fromBlock === 'false') return false;
   return params.markers === true;
+}
+
+/**
+ * Whether a doc block's table numbers its parts: the same choice the canvas
+ * made in `markersFor`. The block's `markers` prop only reaches a story that
+ * renders inline, inside the block's wrapper. A story in its own iframe
+ * (`docs.story.inline: false`) keeps its parameter, so its table does too:
+ * numbers on the table and none on the canvas would disagree.
+ */
+export function blockMarkers(
+  prop: boolean | undefined,
+  storyParameters: Record<string, unknown> | undefined
+): boolean {
+  const docs = storyParameters?.docs as { story?: { inline?: boolean } } | undefined;
+  const inline = docs?.story?.inline !== false;
+  if (prop !== undefined && inline) return prop;
+  const params = storyParameters?.[PARAM_KEY] as AnatomyParameters | undefined;
+  return params?.markers === true;
 }
 
 /**

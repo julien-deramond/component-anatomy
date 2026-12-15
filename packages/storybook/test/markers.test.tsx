@@ -11,7 +11,7 @@ import type { AnatomyPartDefinition } from '@component-anatomy/core';
 
 import { AnatomyTable } from '../src/AnatomyTable.js';
 import { MARKERS_ATTRIBUTE } from '../src/constants.js';
-import { markerNumber, markerOrder, markersFor } from '../src/markers.js';
+import { blockMarkers, markerNumber, markerOrder, markersFor } from '../src/markers.js';
 
 const FIELD = `
   <label>
@@ -90,6 +90,21 @@ describe('markersFor', () => {
     expect(markersFor(canvas('off'), { markers: true })).toBe(false);
     expect(markersFor(canvas('unset'), { markers: true })).toBe(true);
     expect(markersFor(canvas('unset'), {})).toBe(false);
+  });
+});
+
+describe('blockMarkers', () => {
+  it('follows the block prop when the story renders inline, as the canvas does', () => {
+    expect(blockMarkers(true, { anatomy: {} })).toBe(true);
+    expect(blockMarkers(false, { anatomy: { markers: true } })).toBe(false);
+    expect(blockMarkers(undefined, { anatomy: { markers: true } })).toBe(true);
+    expect(blockMarkers(undefined, { anatomy: {} })).toBe(false);
+  });
+
+  it('keeps the parameter for a story in its own iframe, which the prop never reaches', () => {
+    const iframe = (markers?: boolean) => ({ anatomy: { markers }, docs: { story: { inline: false } } });
+    expect(blockMarkers(true, iframe())).toBe(false);
+    expect(blockMarkers(false, iframe(true))).toBe(true);
   });
 });
 

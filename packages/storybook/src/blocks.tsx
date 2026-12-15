@@ -46,7 +46,7 @@ import { EVENTS, MARKERS_ATTRIBUTE, PARAM_KEY } from './constants.js';
 import { matchesStory } from './channel.js';
 import type { PartEnterEvent, PartsEvent, StoryScopedEvent } from './channel.js';
 import { AnatomyCode, AnatomyMessage, AnatomyTable as AnatomyTablePrimitive } from './AnatomyTable.js';
-import { markerOrder } from './markers.js';
+import { blockMarkers, markerOrder } from './markers.js';
 import type { AnatomyParameters } from './types.js';
 import { isExternalHref } from './Description.js';
 import type { DescriptionLink } from './Description.js';
@@ -109,11 +109,9 @@ const AnatomyTableBlock: React.FC<AnatomyTableBlockProps> = ({
 }) => {
   const resolved = useOf(of ?? 'story', ['story', 'meta']);
 
-  const params = (
-    resolved.type === 'meta'
-      ? resolved.preparedMeta.parameters?.[PARAM_KEY]
-      : resolved.story.parameters?.[PARAM_KEY]
-  ) as AnatomyParameters | undefined;
+  const storyParameters =
+    resolved.type === 'meta' ? resolved.preparedMeta.parameters : resolved.story.parameters;
+  const params = storyParameters?.[PARAM_KEY] as AnatomyParameters | undefined;
 
   // Only a story has a canvas to sync with. `of={SomeStories}` (a meta)
   // documents the component as a whole and can render static parts only.
@@ -167,7 +165,7 @@ const AnatomyTableBlock: React.FC<AnatomyTableBlockProps> = ({
   // Numbers come from the canvas's order, not from the rows: a curated
   // `parts` list keeps each part's canvas number. Without `parameters.anatomy
   // .parts` and with `sync={false}`, that order never arrives, so no numbers.
-  const numbered = markers ?? params?.markers === true;
+  const numbered = blockMarkers(markers, storyParameters);
 
   const emitHover = (partId: string) => {
     if (!wired) return;
