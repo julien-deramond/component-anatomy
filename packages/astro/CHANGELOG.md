@@ -1,5 +1,17 @@
 # @component-anatomy/astro
 
+## 0.4.0
+
+### Minor Changes
+
+- [#103](https://github.com/julien-deramond/component-anatomy/pull/103) [`2d562dd`](https://github.com/julien-deramond/component-anatomy/commit/2d562ddb5b71634777e770c2ea30368ab03635b3) Thanks [@julien-deramond](https://github.com/julien-deramond)! - New `markers` prop: every part gets a numbered badge on the canvas, and each panel entry shows the same number before its name and in its accessible name.
+
+### Patch Changes
+
+- [#104](https://github.com/julien-deramond/component-anatomy/pull/104) [`5db83fc`](https://github.com/julien-deramond/component-anatomy/commit/5db83fc485a2bbf4539a5ad1988d8c1e56d8333f) Thanks [@julien-deramond](https://github.com/julien-deramond)! - Badges and the hover overlay of a part inside a `<dialog>` or a popover now show above the top layer, a `root` with `display: contents` gets its badges, and a part listed twice in `parts` keeps the number of its first entry in the Astro panel.
+- Updated dependencies [[`00f3847`](https://github.com/julien-deramond/component-anatomy/commit/00f3847e9a9a3a5aca87e808361fcc3a65903815), [`5db83fc`](https://github.com/julien-deramond/component-anatomy/commit/5db83fc485a2bbf4539a5ad1988d8c1e56d8333f)]:
+  - @component-anatomy/core@0.3.0
+
 ## 0.3.0
 
 ### Minor Changes

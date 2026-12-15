@@ -1,5 +1,16 @@
 # @component-anatomy/storybook
 
+## 0.7.0
+
+### Minor Changes
+
+- [#103](https://github.com/julien-deramond/component-anatomy/pull/103) [`2d562dd`](https://github.com/julien-deramond/component-anatomy/commit/2d562ddb5b71634777e770c2ea30368ab03635b3) Thanks [@julien-deramond](https://github.com/julien-deramond)! - New `markers` parameter: `parameters.anatomy.markers: true` numbers every part at once, with a badge on each part in the canvas and the same number before each name in the Anatomy panel and the doc blocks. Each entry's accessible name starts with its number ("1, Label"). `<Anatomy markers>` turns markers on or off for one docs block, whatever the parameter says. Off by default.
+
+### Patch Changes
+
+- Updated dependencies [[`00f3847`](https://github.com/julien-deramond/component-anatomy/commit/00f3847e9a9a3a5aca87e808361fcc3a65903815), [`5db83fc`](https://github.com/julien-deramond/component-anatomy/commit/5db83fc485a2bbf4539a5ad1988d8c1e56d8333f)]:
+  - @component-anatomy/core@0.3.0
+
 ## 0.6.0
 
 ### Minor Changes

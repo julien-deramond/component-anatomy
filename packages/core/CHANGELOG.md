@@ -1,5 +1,15 @@
 # @component-anatomy/core
 
+## 0.3.0
+
+### Minor Changes
+
+- [#100](https://github.com/julien-deramond/component-anatomy/pull/100) [`00f3847`](https://github.com/julien-deramond/component-anatomy/commit/00f3847e9a9a3a5aca87e808361fcc3a65903815) Thanks [@sjuareza11](https://github.com/sjuareza11)! - New `markers` option: every part gets a numbered badge on a corner of its element, all at once, in the documented order. Off by default. Badges never take the pointer, follow their part and stay inside the visible area. `renderMarker` customizes their content, and panel entries get `data-anatomy-number`.
+
+### Patch Changes
+
+- [#104](https://github.com/julien-deramond/component-anatomy/pull/104) [`5db83fc`](https://github.com/julien-deramond/component-anatomy/commit/5db83fc485a2bbf4539a5ad1988d8c1e56d8333f) Thanks [@julien-deramond](https://github.com/julien-deramond)! - Badges and the hover overlay of a part inside a `<dialog>` or a popover now show above the top layer, a `root` with `display: contents` gets its badges, and a part listed twice in `parts` keeps the number of its first entry in the Astro panel.
+
 ## 0.2.0
 
 ### Minor Changes
