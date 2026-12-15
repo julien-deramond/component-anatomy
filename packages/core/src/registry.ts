@@ -1,3 +1,5 @@
+import { MARKER_ATTRIBUTE } from './markers.js';
+
 export type RegistryOptions = {
   /** Also read the native `part` attribute on elements inside shadow trees. */
   shadowParts?: boolean;
@@ -13,6 +15,13 @@ type Scan = {
 };
 
 const isCustomElement = (el: Element) => el.localName.includes('-');
+
+/**
+ * Marker badges live in `document.body`, so a root that contains the body sees
+ * them come and go. They're never parts, and their DOM is never a part change.
+ */
+const isMarker = (node: Node | null): boolean =>
+  node instanceof Element && node.closest(`[${MARKER_ATTRIBUTE}]`) !== null;
 
 /**
  * What the registry watches on the root and on every shadow root: elements
@@ -101,12 +110,14 @@ export class AnatomyRegistry {
     this.onChange = callback;
 
     this.observer = new MutationObserver((mutations) => {
-      const relevant = mutations.some((m) =>
-        m.type === 'attributes'
-          ? m.attributeName === 'data-part' || this.shadowParts
-          : Array.from(m.addedNodes).concat(Array.from(m.removedNodes)).some(
-              (n) => n instanceof Element && this.mayHoldParts(n)
-            )
+      const relevant = mutations.some(
+        (m) =>
+          !isMarker(m.target) &&
+          (m.type === 'attributes'
+            ? m.attributeName === 'data-part' || this.shadowParts
+            : Array.from(m.addedNodes).concat(Array.from(m.removedNodes)).some(
+                (n) => n instanceof Element && this.mayHoldParts(n)
+              ))
       );
       if (relevant) this.changed();
     });
@@ -137,6 +148,7 @@ export class AnatomyRegistry {
    * shadow root — which a light-DOM check alone cannot see.
    */
   private mayHoldParts(el: Element): boolean {
+    if (el.hasAttribute(MARKER_ATTRIBUTE)) return false;
     if (
       el.hasAttribute('data-part') ||
       (this.shadowParts && el.hasAttribute('part')) ||
@@ -179,6 +191,7 @@ export class AnatomyRegistry {
 
     const visit = (node: ParentNode, inShadow: boolean) => {
       Array.from(node.children).forEach((el) => {
+        if (el.hasAttribute(MARKER_ATTRIBUTE)) return;
         const ids = this.partIdsOf(el, inShadow);
         if (ids.length > 0) result.parts.push([el as HTMLElement, ids]);
         if (

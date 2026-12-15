@@ -1,5 +1,7 @@
 import { AnatomyRegistry } from './registry.js';
 import { AnatomyOverlay } from './overlay.js';
+import { AnatomyMarkers } from './markers.js';
+import type { MarkerTarget } from './markers.js';
 import { resolveThemeVars } from './theme.js';
 import type {
   AnatomyOptions,
@@ -24,6 +26,13 @@ export function createController(options: AnatomyOptions): AnatomyController {
     resolveThemeVars(options.preset, options.theme),
     options.overlay ?? {}
   );
+  const markers = options.markers
+    ? new AnatomyMarkers(
+        root,
+        resolveThemeVars(options.preset, options.theme),
+        typeof options.markers === 'object' ? options.markers : {}
+      )
+    : null;
 
   // Resolve part definitions: explicit or auto-discovered
   const discoverParts = (): AnatomyPartDefinition[] =>
@@ -96,6 +105,43 @@ export function createController(options: AnatomyOptions): AnatomyController {
     if (!panel) return [];
     return Array.from(panel.querySelectorAll<HTMLElement>('[data-anatomy-item]'))
       .map((el) => el.dataset.anatomyItem ?? '');
+  }
+
+  function markerOrder(): string[] {
+    const documented = documentedOrder();
+    return documented.length > 0 ? documented : parts.map((p) => p.id);
+  }
+
+  function renderMarkers() {
+    if (!markers) return;
+    const order = markerOrder();
+    const seen = new Map<string, number>();
+    const targets: MarkerTarget[] = [];
+
+    registry.elements().forEach(([element, ids]) => {
+      const numbers = [...new Set(ids.map((id) => order.indexOf(id) + 1).filter((n) => n > 0))].sort(
+        (a, b) => a - b
+      );
+      if (numbers.length === 0) return;
+      const partId = order[numbers[0] - 1];
+      const index = seen.get(partId) ?? 0;
+      seen.set(partId, index + 1);
+      targets.push({ part: findPart(partId), numbers, element, index });
+    });
+
+    markers.render(targets.sort((a, b) => a.numbers[0] - b.numbers[0]));
+
+    panel?.querySelectorAll<HTMLElement>('[data-anatomy-item]').forEach((el) => {
+      const number = order.indexOf(el.dataset.anatomyItem ?? '') + 1;
+      if (number > 0) el.dataset.anatomyNumber = String(number);
+      else delete el.dataset.anatomyNumber;
+    });
+  }
+
+  function clearPanelNumbers() {
+    panel?.querySelectorAll<HTMLElement>('[data-anatomy-number]').forEach((el) => {
+      delete el.dataset.anatomyNumber;
+    });
   }
 
   function attachElementListeners() {
@@ -171,7 +217,10 @@ export function createController(options: AnatomyOptions): AnatomyController {
       rediscoverParts();
       attachElementListeners();
       attachPanelListeners();
+      renderMarkers();
     });
+
+    renderMarkers();
   }
 
   function teardownListeners() {
@@ -191,6 +240,7 @@ export function createController(options: AnatomyOptions): AnatomyController {
       rediscoverParts();
       attachElementListeners();
       attachPanelListeners();
+      renderMarkers();
     },
 
     destroy() {
@@ -202,6 +252,10 @@ export function createController(options: AnatomyOptions): AnatomyController {
       window.removeEventListener('resize', onResize);
       resizeObserver.disconnect();
       overlay.destroy();
+      if (markers) {
+        markers.destroy();
+        clearPanelNumbers();
+      }
       registry.destroy();
       listeners.clear();
     },
@@ -217,7 +271,9 @@ export function createController(options: AnatomyOptions): AnatomyController {
     },
 
     setTheme(theme, preset) {
-      overlay.setVars(resolveThemeVars(preset, theme));
+      const vars = resolveThemeVars(preset, theme);
+      overlay.setVars(vars);
+      markers?.setVars(vars);
     },
   };
 }

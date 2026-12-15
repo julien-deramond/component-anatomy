@@ -126,6 +126,33 @@
     </div>
   </section>
 
+  <!-- ────────────────── 5. Numbered markers ────────────────── -->
+  <section class="demo" id="demo-markers">
+    <div class="demo-head">
+      <h2>5. Field — numbered markers</h2>
+      <p>
+        <code>markers: true</code> numbers every part at once, in the order of <code>parts</code>.
+        The input sits inside its container. Moving the field shows the badges following it.
+      </p>
+      <div class="controls">
+        <button id="move-field" class="control-btn">Move the field</button>
+      </div>
+    </div>
+    <div class="demo-grid">
+      <div class="preview" data-demo-root>
+        <label class="field field--movable">
+          <span class="field-label" data-part="label">Email</span>
+          <span class="field-box" data-part="container">
+            <span class="field-prefix" data-part="leading-icon">@</span>
+            <input class="field-input" data-part="input" placeholder="you@example.com" />
+          </span>
+          <span class="field-hint" data-part="hint">We never share your email.</span>
+        </label>
+      </div>
+      <div class="panel" data-demo-panel></div>
+    </div>
+  </section>
+
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

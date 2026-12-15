@@ -8,6 +8,8 @@ export type {
   AnatomyPresetName,
   OverlayOptions,
   OverlayRenderContext,
+  MarkerOptions,
+  MarkerRenderContext,
 } from './types.js';
 
 export type { PanelSurface } from './theme.js';

@@ -150,6 +150,7 @@ createAnatomy({
   panel,                      // HTMLElement — optional
   parts,                      // AnatomyPartDefinition[] — optional (auto-discovered)
   shadowParts: false,         // also read native `part` attributes in shadow roots
+  markers: false,             // number every part at once, or { renderMarker, className }
   preset: 'minimal',          // 'default' | 'minimal' | 'contrast' | 'blueprint'
   theme: { accent: '#0d9488' },
   overlay: {
@@ -163,6 +164,14 @@ createAnatomy({
 ```
 
 See [Rendering customization](../customization/) for the full theming guide.
+
+## Numbered markers
+
+```js
+createAnatomy({ root, panel, parts, markers: true });
+```
+
+`markers` puts a numbered badge on every part at once, in the documented order: the order of `parts`, else of the panel's entries, else of the DOM. The anatomy then reads without a hover, on a touch screen, in a screenshot or on a slide. Each panel entry gets `data-anatomy-number`, so the panel can show the number too. Where the badges go, how they follow and clip, and how to draw your own with `renderMarker` are in the [core README](https://github.com/julien-deramond/component-anatomy/tree/main/packages/core#numbered-markers).
 
 ## Events
 

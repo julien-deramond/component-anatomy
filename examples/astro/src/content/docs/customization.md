@@ -118,6 +118,23 @@ createAnatomy({
 
 - `renderLabel` returns a string (used as text) or a Node (appended). Return null to fall back to the part name.
 - `decorateOverlay` runs once per box per highlight — keep it cheap; it executes on every hover.
+
+### Marker badges
+
+The numbered badges of [`markers`](../core/#numbered-markers) use the label tokens above (`--ca-label-bg`, `--ca-label-fg`, `--ca-label-font`, `--ca-label-font-size`), so a preset or a theme restyles them with the hover labels. For more, pass an object:
+
+```js
+createAnatomy({
+  root,
+  markers: {
+    className: 'my-marker',   // your own CSS class on every badge
+    // Custom badge content: a string or a Node. Return null for the numbers.
+    renderMarker: ({ number, part, index }) =>
+      part.id === 'mark' ? `${number}.${index + 1}` : null,
+  },
+});
+```
+
 ## Recipes
 
 ### Match your brand in one line

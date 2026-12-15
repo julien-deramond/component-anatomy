@@ -54,7 +54,7 @@ Yes — an IIFE build is shipped: `dist/index.iife.js` exposes `window.Component
 
 ### Can several parts share one id?
 
-Yes. All matching elements highlight together (e.g. three tabs). Use `renderLabel` to number them.
+Yes. All matching elements highlight together (e.g. three tabs). Use `renderLabel` to number them, or turn on [`markers`](../core/#numbered-markers) to number every part at once.
 
 ### Does it affect my component's accessibility?
 

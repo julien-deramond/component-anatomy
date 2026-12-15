@@ -33,6 +33,7 @@ Design systems document component anatomy as static annotated images exported fr
 
 - Hover a part name in the panel → an overlay highlights the matching element(s) on the live component
 - Hover a `data-part` element → the panel scrolls to and highlights the matching entry
+- Turn on `markers` → every part carries a numbered badge at once, matching its number in the panel, so the anatomy also reads on a touch screen or in a screenshot
 
 ## Packages
 
