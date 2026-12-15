@@ -1,0 +1,73 @@
+---
+export interface Props {
+  label?: string;
+  placeholder?: string;
+  hint?: string;
+}
+const {
+  label = 'Email',
+  placeholder = 'you@example.com',
+  hint = 'We never share your email.',
+} = Astro.props;
+const id = `field-${Math.random().toString(36).slice(2, 9)}`;
+---
+
+<div class="field">
+  <label class="field-label" data-part="label" for={id}>{label}</label>
+  <span class="field-box" data-part="container">
+    <span class="field-icon" data-part="leading-icon" aria-hidden="true">@</span>
+    <input class="field-input" data-part="input" id={id} type="email" placeholder={placeholder} />
+  </span>
+  <span class="field-hint" data-part="hint">{hint}</span>
+</div>
+
+<style>
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    width: 100%;
+    max-width: 280px;
+  }
+
+  .field-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--color-fg);
+  }
+
+  .field-box {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.7rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg);
+  }
+
+  .field-box:focus-within { border-color: var(--color-primary); }
+
+  .field-icon {
+    color: var(--color-muted);
+    font-size: 0.9rem;
+  }
+
+  .field-input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--color-fg);
+    font: inherit;
+    font-size: 0.9rem;
+  }
+
+  .field-input::placeholder { color: var(--color-muted); }
+
+  .field-hint {
+    font-size: 0.75rem;
+    color: var(--color-muted);
+  }
+</style>

@@ -47,6 +47,7 @@ const parts = [
 | `theme` | `AnatomyTheme` | No | Theme token overrides, e.g. `{ accent: '#0d9488', overlayRadius: 8 }`. |
 | `overlayLabel` | `boolean` | No | Show the floating name chip. Default `true`. |
 | `shadowParts` | `boolean` | No | Also read the native `part` attribute inside web components' shadow roots. Default `false`. |
+| `markers` | `boolean` | No | Number every part at once, on the canvas and in the panel. Default `false`. See [Numbered markers](#numbered-markers). |
 | `label` | `string` | No | Accessible label of the block. Default "Component anatomy". |
 | `class` | `string` | No | Extra class on the wrapper. |
 
@@ -101,6 +102,23 @@ A theme's `accent` sets `--ca-label-bg`, so the active entry, its id chip and th
   --ca-indicator-border: #64748b;
 }
 ```
+
+## Numbered markers
+
+```astro
+<ComponentAnatomy parts={parts} markers>
+  <Slider />
+</ComponentAnatomy>
+```
+
+With `markers`, every part gets a numbered badge on a corner of its element, and the panel shows the same number before its name. The anatomy then reads without a hover: on a touch screen, in a screenshot, on a slide. It's off by default, because dense components get crowded fast.
+
+- Numbers follow the order of `parts`, starting at 1. Elements that share a part share its number.
+- The panel is rendered on the server, so it only shows numbers when you pass `parts`. Without them, only the canvas is numbered.
+- The badges are `aria-hidden`, so each entry's accessible name carries the number too: "1, Track".
+- Badges and numbers use the label tokens (`--ca-label-bg`, `--ca-label-fg`, `--ca-label-font`), so `preset` and `theme` colour both.
+
+Placement and clipping come from the core option: [Numbered markers](https://github.com/julien-deramond/component-anatomy/tree/main/packages/core#numbered-markers).
 
 `AnatomyPartDefinition`:
 

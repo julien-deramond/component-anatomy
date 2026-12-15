@@ -37,6 +37,7 @@ Your component just needs `data-part` attributes on the elements to document. Ev
 | `theme` | `AnatomyTheme` | — | Token overrides, e.g. `{ accent: "#0d9488" }`. |
 | `overlayLabel` | `boolean` | `true` | Show the floating name chip. |
 | `shadowParts` | `boolean` | `false` | Also read the native `part` attribute inside web components' shadow roots. See [Web Components](../core/#web-components). |
+| `markers` | `boolean` | `false` | Number every part at once, on the canvas and in the panel. See [Numbered markers](#numbered-markers). |
 | `label` | `string` | "Component anatomy" | Accessible label of the block. |
 | `class` | `string` | — | Extra class on the wrapper. |
 
@@ -63,6 +64,20 @@ The theme is applied to both the canvas overlays and the panel accents (active e
 </ComponentAnatomy>
 ```
 
+## Numbered markers
+
+```astro
+<ComponentAnatomy parts={parts} markers>
+  <Field />
+</ComponentAnatomy>
+```
+
+With `markers`, every part gets a numbered badge on a corner of its element, and the panel shows the same number before its name. The anatomy then reads without a hover: on a touch screen, in a screenshot, on a slide. It's off by default, because dense components get crowded fast.
+
+The numbers follow the order of `parts`, starting at 1. Elements that share a part share its number. The panel is rendered on the server, so it only shows numbers when you pass `parts`. Without them, only the canvas is numbered.
+
+The badges are hidden from screen readers, so each entry's accessible name carries the number too: "1, Label". They use the label tokens (`--ca-label-bg`, `--ca-label-fg`, `--ca-label-font`), so a `preset` or a `theme` colors the canvas badges and the panel's numbers alike. How the badges are placed and clipped is in the [core option](../core/#numbered-markers). See them on the [numbered markers demo](../../markers/).
+
 ## Layout customization
 
 The block exposes CSS variables of its own:
@@ -86,3 +101,4 @@ The client script re-initializes on `astro:page-load`, so it works with Astro vi
 - [Bootstrap via CDN](../../bs-button/) — Button, Alert, Card, Badge, Navbar
 - [Shadcn-style components](../../shadcn/)
 - [Web Component](../../web-component/) — parts inside a shadow root
+- [Numbered markers](../../markers/) — every part numbered at once, an input inside its container

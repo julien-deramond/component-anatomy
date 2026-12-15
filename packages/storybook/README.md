@@ -71,6 +71,7 @@ export const Anatomy: Story = {
       overlayLabel: true,             // floating name chip
       overlayPadding: 2,              // inflate highlight boxes (px)
       shadowParts: false,             // also read native `part` attributes in shadow roots
+      markers: false,                 // number every part at once
       root: '.my-component',          // narrow the anatomy root (CSS selector)
       disable: false,                 // turn off for a story
     } satisfies AnatomyParameters,
@@ -87,6 +88,28 @@ Web components work as they are: parts are found inside open shadow roots, and t
 `preset` and `theme` reach the panel and the `<Anatomy>` block too, not just the canvas overlays: the active row is accented with the same color the overlay paints. Where that color would be illegible on Storybook's own panel — `contrast` is black, the manager is dark by default — the table falls back to the most colorful alternative that meets WCAG AA, so `contrast` accents with its yellow on a dark panel and with black on a light one.
 
 Parameters follow Storybook's normal inheritance — project-wide defaults in `.storybook/preview.ts`, per-component in `meta.parameters`, per-story overrides in `story.parameters`.
+
+### Numbered markers
+
+Hovering shows one part at a time. With `markers: true`, every part gets a
+numbered badge on a corner of its element, all at once, and the panel shows the
+same number before each part's name. The anatomy then reads on a touch screen,
+in a screenshot or on a slide. It's off by default because dense components get
+crowded fast.
+
+```ts
+export const Markers: Story = {
+  parameters: {
+    anatomy: { parts, markers: true } satisfies AnatomyParameters,
+  },
+};
+```
+
+Numbers follow `parts`, else the order the parts were discovered in, so the
+canvas and the panel always agree. Elements that share a part share its number.
+Badges don't take the pointer, follow their part, and stay inside the story's
+canvas. Screen readers get the number too: each panel entry's accessible name
+starts with it ("1, Label"), since the badges are hidden from them.
 
 ## In MDX
 
@@ -117,6 +140,7 @@ exactly as in the panel.
 | `parts` | `AnatomyPartDefinition[]` | Curated list, overriding both `parameters.anatomy.parts` and auto-discovery. |
 | `sync` | `boolean` | Two-way hover sync with the rendered story. Default `true`. `false` gives a purely static table. |
 | `sourceState` | `'hidden' \| 'shown' \| 'none'` | Passed to the underlying `<Canvas>`. Default `'none'` — set it to keep the show-code button. |
+| `markers` | `boolean` | Number every part in this block's canvas and table. Overrides `parameters.anatomy.markers` either way. Default: the parameter. |
 
 For a hand-placed canvas — a custom layout, or one that keeps its source panel
 some other way — use `<AnatomyTable>` next to your own `<Canvas>` instead. It
@@ -149,6 +173,15 @@ Two things worth knowing, for either block:
 
 Several blocks can share one page; each talks only to the story it names.
 
+`<Anatomy of={…} markers />` numbers the parts of a story whose
+`parameters.anatomy.markers` is off, for that block only. `<AnatomyTable>`
+has no such prop: it can't reach a canvas you placed yourself, so it shows
+numbers when the story's parameter is on, like that canvas. The prop takes
+effect when the story mounts, and needs the story rendered inline in the
+docs page, which is Storybook's default. A story in its own iframe
+(`docs.story.inline: false`) keeps its parameter, in the canvas and in the
+table.
+
 ## Compatibility
 
 | | |
@@ -165,7 +198,7 @@ against 10 and 11.
 
 ## Example
 
-A complete Storybook 11 setup with Button/Slider/Tabs stories, web components
+A complete Storybook 11 setup with Button/Slider/Tabs/Text field stories (Text field and Tabs with numbered markers), web components
 (vanilla, Lit, Shoelace, and Ionic built with Stencil) — and two MDX pages using
 the `<Anatomy>` block — lives in [`examples/storybook`](https://github.com/julien-deramond/component-anatomy/tree/main/examples/storybook), deployed at https://julien-deramond.github.io/component-anatomy/storybook/.
 

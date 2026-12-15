@@ -32,6 +32,17 @@ export const AutoDiscovered: Story = {
   },
 };
 
+/**
+ * Markers on an auto-discovered list: the numbers follow the order the parts
+ * were found in, and the three tabs share one number because they share a
+ * part.
+ */
+export const Markers: Story = {
+  parameters: {
+    anatomy: { markers: true } satisfies AnatomyParameters,
+  },
+};
+
 const parts = [
   { id: 'tablist', name: 'Tab list', description: 'Container for the tab buttons.' },
   { id: 'tab', name: 'Tab', description: 'One selector per panel — all three highlight together.' },

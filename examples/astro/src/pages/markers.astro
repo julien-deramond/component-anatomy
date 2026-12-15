@@ -1,0 +1,51 @@
+---
+import Demo from '../layouts/Demo.astro';
+import ComponentAnatomy from '@component-anatomy/astro/ComponentAnatomy.astro';
+import Field from '../components/Field.astro';
+import type { AnatomyPartDefinition } from '@component-anatomy/core';
+
+const base = import.meta.env.BASE_URL;
+
+const parts: AnatomyPartDefinition[] = [
+  {
+    id: 'label',
+    name: 'Label',
+    description: 'Names the field. Its `for` points at the input, so a click on it focuses the input.',
+  },
+  {
+    id: 'container',
+    name: 'Container',
+    description: 'The bordered box. It holds the icon and the input, and its border turns to the accent while the input has focus.',
+  },
+  {
+    id: 'leading-icon',
+    name: 'Leading icon',
+    description: 'A hint about the expected value. It\'s decorative, so screen readers skip it.',
+  },
+  {
+    id: 'input',
+    name: 'Input',
+    description: 'The native `<input type="email">`, **inside** the container. Its badge sits on its own corner, not on the container\'s.',
+  },
+  {
+    id: 'hint',
+    name: 'Hint',
+    description: 'Help text under the container.',
+  },
+];
+---
+
+<Demo title="Numbered markers">
+  <Fragment slot="lead">
+    With <code>markers</code>, every part carries its number at once, the same number as its entry in the
+    panel. It reads without a hover: on a touch screen, in a screenshot, on a slide. See the
+    <a href={`${base}docs/astro/#numbered-markers`}>Astro guide</a>.
+  </Fragment>
+
+  <div class="section">
+    <p class="section-label">markers</p>
+    <ComponentAnatomy parts={parts} markers>
+      <Field />
+    </ComponentAnatomy>
+  </div>
+</Demo>

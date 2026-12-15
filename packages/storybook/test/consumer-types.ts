@@ -19,6 +19,7 @@ const parameters: AnatomyParameters = {
   overlayLabel: true,
   overlayPadding: 2,
   shadowParts: true,
+  markers: true,
   root: '.my-component',
   disable: false,
 };
@@ -31,3 +32,9 @@ void parameters;
 // @ts-expect-error - `bogusField` is not part of AnatomyParameters
 const invalid: AnatomyParameters = { bogusField: true };
 void invalid;
+
+// `markers` is a plain switch: core's `MarkerOptions` could draw badges
+// (`renderMarker`) the panel's plain numbers wouldn't match.
+// @ts-expect-error - `markers` takes a boolean, not an options object
+const withOptions: AnatomyParameters = { markers: { className: 'my-marker' } };
+void withOptions;

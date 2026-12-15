@@ -6,6 +6,7 @@ import { EVENTS, PARAM_KEY } from './constants.js';
 import { matchesStory } from './channel.js';
 import type { PartEnterEvent, PartsEvent, StoryScopedEvent } from './channel.js';
 import { AnatomyCode, AnatomyMessage, AnatomyTable } from './AnatomyTable.js';
+import { markerOrder } from './markers.js';
 import type { AnatomyParameters } from './types.js';
 
 export const Panel: React.FC = () => {
@@ -82,6 +83,7 @@ export const Panel: React.FC = () => {
       activeId={activeId}
       preset={params.preset}
       theme={params.theme}
+      markerOrder={params.markers ? markerOrder(params, discovered) : undefined}
       onItemEnter={(partId) => emit(EVENTS.HOVER_ITEM, { storyId, partId })}
       onItemLeave={() => emit(EVENTS.LEAVE_ITEM, { storyId })}
     />

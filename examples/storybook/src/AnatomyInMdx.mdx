@@ -5,6 +5,7 @@ import * as ButtonStories from './Button.stories';
 import * as EdgeCaseStories from './EdgeCases.stories';
 import * as SliderStories from './Slider.stories';
 import * as TabsStories from './Tabs.stories';
+import * as TextFieldStories from './TextField.stories';
 
 {/*
   An *unattached* docs page — no `<Meta of={...} />`, just a title. Every
@@ -61,6 +62,23 @@ too, as long as the story is on the page.
 ### Tabs — high contrast
 
 <Anatomy of={TabsStories.HighContrast} />
+
+## Numbered markers
+
+`markers` numbers every part at once: a badge on each part in the canvas, and
+the same number before each row of the table. Hovering shows one part at a
+time, so this is the form that reads on a touch screen or in a screenshot.
+
+```jsx
+<Anatomy of={TextFieldStories.Anatomy} markers />
+```
+
+`TextField.Anatomy` leaves `parameters.anatomy.markers` off, and the prop
+turns markers on for this block only. `markers={false}` does the opposite on a
+story that has them on. The input gets its own badge even though it sits
+inside the container.
+
+<Anatomy of={TextFieldStories.Anatomy} markers />
 
 ## Pointing at a meta
 

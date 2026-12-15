@@ -42,10 +42,11 @@ import { AnchorMdx, Canvas, Unstyled, useOf } from '@storybook/addon-docs/blocks
 import type { Of } from '@storybook/addon-docs/blocks';
 import type { AnatomyPartDefinition } from '@component-anatomy/core';
 
-import { EVENTS, PARAM_KEY } from './constants.js';
+import { EVENTS, MARKERS_ATTRIBUTE, PARAM_KEY } from './constants.js';
 import { matchesStory } from './channel.js';
 import type { PartEnterEvent, PartsEvent, StoryScopedEvent } from './channel.js';
 import { AnatomyCode, AnatomyMessage, AnatomyTable as AnatomyTablePrimitive } from './AnatomyTable.js';
+import { blockMarkers, markerOrder } from './markers.js';
 import type { AnatomyParameters } from './types.js';
 import { isExternalHref } from './Description.js';
 import type { DescriptionLink } from './Description.js';
@@ -92,14 +93,25 @@ function getChannelSafely() {
   }
 }
 
-export const AnatomyTable: React.FC<AnatomyTableProps> = ({ of, parts: partsProp, sync = true }) => {
+/**
+ * `<AnatomyTable>` plus the `markers` choice of an `<Anatomy>` block around
+ * it. Kept off `AnatomyTableProps`: a table next to a hand-placed `<Canvas>`
+ * can't turn markers on in that canvas, so it follows the story's
+ * `parameters.anatomy.markers`, which is what that canvas shows.
+ */
+type AnatomyTableBlockProps = AnatomyTableProps & { markers?: boolean };
+
+const AnatomyTableBlock: React.FC<AnatomyTableBlockProps> = ({
+  of,
+  parts: partsProp,
+  sync = true,
+  markers,
+}) => {
   const resolved = useOf(of ?? 'story', ['story', 'meta']);
 
-  const params = (
-    resolved.type === 'meta'
-      ? resolved.preparedMeta.parameters?.[PARAM_KEY]
-      : resolved.story.parameters?.[PARAM_KEY]
-  ) as AnatomyParameters | undefined;
+  const storyParameters =
+    resolved.type === 'meta' ? resolved.preparedMeta.parameters : resolved.story.parameters;
+  const params = storyParameters?.[PARAM_KEY] as AnatomyParameters | undefined;
 
   // Only a story has a canvas to sync with. `of={SomeStories}` (a meta)
   // documents the component as a whole and can render static parts only.
@@ -150,6 +162,10 @@ export const AnatomyTable: React.FC<AnatomyTableProps> = ({ of, parts: partsProp
   }, [wired, storyId]);
 
   const parts = staticParts ?? discovered;
+  // Numbers come from the canvas's order, not from the rows: a curated
+  // `parts` list keeps each part's canvas number. Without `parameters.anatomy
+  // .parts` and with `sync={false}`, that order never arrives, so no numbers.
+  const numbered = blockMarkers(markers, storyParameters);
 
   const emitHover = (partId: string) => {
     if (!wired) return;
@@ -212,6 +228,7 @@ export const AnatomyTable: React.FC<AnatomyTableProps> = ({ of, parts: partsProp
         activeId={activeId}
         preset={params?.preset}
         theme={params?.theme}
+        markerOrder={numbered ? markerOrder(params, discovered) : undefined}
         onItemEnter={emitHover}
         onItemLeave={emitLeave}
         linkComponent={DocsLink}
@@ -219,6 +236,8 @@ export const AnatomyTable: React.FC<AnatomyTableProps> = ({ of, parts: partsProp
     </Unstyled>
   );
 };
+
+export const AnatomyTable: React.FC<AnatomyTableProps> = AnatomyTableBlock;
 
 /**
  * Injects the rule that tightens `<Anatomy>`'s canvas-to-table gap, once per
@@ -250,6 +269,12 @@ export type AnatomyProps = AnatomyTableProps & {
    * to keep it, e.g. for a consumer relying on that source elsewhere.
    */
   sourceState?: 'hidden' | 'shown' | 'none';
+  /**
+   * Number every part, in the canvas and in the table, for this block only.
+   * Overrides the story's `parameters.anatomy.markers` either way: `markers`
+   * turns them on, `markers={false}` off. Default: the parameter.
+   */
+  markers?: boolean;
 };
 
 /**
@@ -264,12 +289,17 @@ export const Anatomy: React.FC<AnatomyProps> = ({
   parts,
   sync,
   sourceState = 'none',
+  markers,
 }) => {
   useCanvasGapStyle();
+  // The decorator reads this attribute from the story's canvas element, which
+  // renders inside this wrapper (see `markersFor`). Read once, when the story
+  // mounts its controller.
+  const markersAttribute = markers === undefined ? {} : { [MARKERS_ATTRIBUTE]: String(markers) };
   return (
-    <div className="ca-anatomy">
+    <div className="ca-anatomy" {...markersAttribute}>
       <Canvas of={of} sourceState={sourceState} />
-      <AnatomyTable of={of} parts={parts} sync={sync} />
+      <AnatomyTableBlock of={of} parts={parts} sync={sync} markers={markers} />
     </div>
   );
 };
