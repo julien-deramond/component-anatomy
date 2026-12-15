@@ -92,6 +92,20 @@ describe('createController', () => {
     c.destroy();
   });
 
+  it('draws the hover overlay in the dialog of the part, so the top layer stays below it', async () => {
+    document.body.innerHTML = '<dialog open><div id="root"><span data-part="pin"></span></div></dialog>';
+    const dialog = document.querySelector('dialog')!;
+    const root = document.getElementById('root')!;
+    const c = createController({ root });
+    root.querySelector('[data-part="pin"]')!.dispatchEvent(new Event('mouseenter'));
+    await raf();
+    expect(overlays()[0].parentElement).toBe(dialog);
+    expect(labels()[0].parentElement).toBe(dialog);
+    root.querySelector('[data-part="pin"]')!.dispatchEvent(new Event('mouseleave'));
+    expect(dialog.children).toHaveLength(1);
+    c.destroy();
+  });
+
   it('synchronizes hover from the preview to the panel', async () => {
     const { root, panel } = mountSlider();
     const c = createController({ root, panel });

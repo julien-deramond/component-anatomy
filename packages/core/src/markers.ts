@@ -1,4 +1,5 @@
 import type { AnatomyPartDefinition, MarkerOptions, MarkerRenderContext } from './types.js';
+import { createProbe, layerFor, originOf, parentOf } from './layer.js';
 
 const MARKER_CLASS = 'ca-marker';
 /** Set on every badge core creates, so the registry can skip them without guessing from a class a page might use. */
@@ -101,24 +102,22 @@ function clipBox(el: Element): Box {
     return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom };
   }
   // Client sizes ignore transforms, the rect doesn't: scale them to match.
-  const sx = rect.width / el.offsetWidth;
-  const sy = rect.height / el.offsetHeight;
+  // Offset sizes are rounded: within a pixel, the rect only differs by that rounding.
+  const sx = Math.abs(rect.width - el.offsetWidth) < 1 ? 1 : rect.width / el.offsetWidth;
+  const sy = Math.abs(rect.height - el.offsetHeight) < 1 ? 1 : rect.height / el.offsetHeight;
   const left = rect.left + el.clientLeft * sx;
   const top = rect.top + el.clientTop * sy;
   return { left, top, right: left + el.clientWidth * sx, bottom: top + el.clientHeight * sy };
-}
-
-function parentOf(el: Element): Element | null {
-  if (el.assignedSlot) return el.assignedSlot;
-  if (el.parentElement) return el.parentElement;
-  const rootNode = el.getRootNode();
-  return rootNode instanceof ShadowRoot ? rootNode.host : null;
 }
 
 function isShown(element: HTMLElement, rect: DOMRect): boolean {
   if (rect.width <= 0 && rect.height <= 0) return false;
   if (typeof element.checkVisibility !== 'function') return true;
   return element.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+}
+
+function isContents(el: HTMLElement): boolean {
+  return getComputedStyle(el).display === 'contents';
 }
 
 // Touch the class only when it changes: every write is a mutation and a style recalc.
@@ -138,6 +137,8 @@ export class AnatomyMarkers {
   private vars: Record<string, string>;
   private options: MarkerOptions;
   private root: HTMLElement;
+  /** Outside `<body>` (a dialog, a popover), the probe tells where the badges' 0, 0 is. */
+  private probe: HTMLElement | null = null;
   private visibility: IntersectionObserver | null;
 
   constructor(root: HTMLElement, vars: Record<string, string> = {}, options: MarkerOptions = {}) {
@@ -147,7 +148,8 @@ export class AnatomyMarkers {
     this.visibility =
       typeof IntersectionObserver === 'function'
         ? new IntersectionObserver((entries) => {
-            this.onScreen = entries[entries.length - 1].isIntersecting;
+            // A `display: contents` root has no box, so it never intersects: its parts decide.
+            this.onScreen = entries[entries.length - 1].isIntersecting || isContents(this.root);
             if (this.onScreen) {
               this.start();
             } else {
@@ -161,6 +163,8 @@ export class AnatomyMarkers {
 
   render(targets: MarkerTarget[]): void {
     this.clear();
+    const host = layerFor(this.root);
+    if (host !== document.body && targets.length > 0) this.probe = createProbe(host);
     this.badges = targets.map((target) => {
       const el = document.createElement('div');
       el.className = `${MARKER_CLASS} ${HIDDEN_CLASS}`;
@@ -181,7 +185,7 @@ export class AnatomyMarkers {
       else if (custom instanceof Node) el.appendChild(custom);
       else el.textContent = target.numbers.join(', ');
 
-      document.body.appendChild(el);
+      host.appendChild(el);
       return { el, target, transform: '', clipPath: '' };
     });
     this.position();
@@ -206,6 +210,8 @@ export class AnatomyMarkers {
     this.visibility?.disconnect();
     this.badges.forEach(({ el }) => el.remove());
     this.badges = [];
+    this.probe?.remove();
+    this.probe = null;
     this.layout = [];
     this.clippers = [];
   }
@@ -231,7 +237,8 @@ export class AnatomyMarkers {
 
   private readLayout(): number[] {
     const root = this.root.getBoundingClientRect();
-    const values = [innerWidth, innerHeight, root.left, root.top, root.width, root.height];
+    const origin = originOf(this.probe);
+    const values = [innerWidth, innerHeight, root.left, root.top, root.width, root.height, origin.left, origin.top];
     this.badges.forEach(({ target }) => {
       const rect = target.element.getBoundingClientRect();
       values.push(rect.left, rect.top, rect.width, rect.height, isShown(target.element, rect) ? 1 : 0);
@@ -251,9 +258,19 @@ export class AnatomyMarkers {
     return changed;
   }
 
+  /**
+   * The root's box. With none (`display: contents`, or no height while its
+   * parts are positioned), the root clips nothing: its parts' ancestors decide.
+   */
+  private rootBox(viewport: Box): Box {
+    const rect = this.root.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0 ? rect : viewport;
+  }
+
   position(): void {
     const viewport: Box = { top: 0, left: 0, right: innerWidth, bottom: innerHeight };
-    const rootArea = intersect(viewport, this.root.getBoundingClientRect());
+    const rootArea = intersect(viewport, this.rootBox(viewport));
+    const origin = originOf(this.probe);
     const clipCache = new Map<Element, Box | null>();
     const clipOf = (el: Element): Box | null => {
       if (!clipCache.has(el)) clipCache.set(el, clips(el, getComputedStyle(el)) ? clipBox(el) : null);
@@ -332,7 +349,7 @@ export class AnatomyMarkers {
       }
       placed.push(box);
 
-      const transform = `translate(${box.left}px, ${box.top}px)`;
+      const transform = `translate(${box.left - origin.left}px, ${box.top - origin.top}px)`;
       const clipPath =
         visible.top > box.top ||
         visible.left > box.left ||

@@ -59,6 +59,8 @@ const renderedParts = await Promise.all(
     html: part.description ? await marked.parse(part.description) : null,
   }))
 );
+// Like the canvas badges: a part listed twice keeps the number of its first entry.
+const numberOf = (id: string) => renderedParts.findIndex((part) => part.id === id) + 1;
 ---
 
 <div
@@ -96,17 +98,17 @@ const renderedParts = await Promise.all(
       aria-label="Anatomy parts"
     >
       {renderedParts.length > 0
-        ? renderedParts.map((part, i) => (
+        ? renderedParts.map((part) => (
             <div
               class:list={['ca-part-entry', { 'ca-part-entry--numbered': markers }]}
               data-anatomy-item={part.id}
               role="listitem"
               tabindex="0"
-              aria-label={markers ? `${i + 1}, ${part.name}` : part.name}
+              aria-label={markers ? `${numberOf(part.id)}, ${part.name}` : part.name}
             >
               <div class="ca-part-header">
                 {markers
-                  ? <span class="ca-part-number">{i + 1}</span>
+                  ? <span class="ca-part-number">{numberOf(part.id)}</span>
                   : <span class="ca-part-indicator" aria-hidden="true"></span>}
                 <span class="ca-part-name">{part.name}</span>
                 <code class="ca-part-id">{part.id}</code>
