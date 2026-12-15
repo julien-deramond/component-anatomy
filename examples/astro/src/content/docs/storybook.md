@@ -102,7 +102,7 @@ export const Markers: Story = {
 };
 ```
 
-Numbers follow `parts`, else the order the parts were discovered in, so the canvas and the panel always agree. Elements that share a part share its number. Badges don't take the pointer, follow their part, and stay inside the story's canvas. Each panel entry's accessible name starts with its number ("1, Label"), so screen readers get it even though the badges are hidden from them. The badges come from core's `markers` option: the [core page](../core/) says how they're placed and themed.
+Numbers follow `parts`, else the order the parts were discovered in, so the canvas and the panel always agree. Elements that share a part share its number. Badges don't take the pointer, follow their part, and stay inside the story's canvas. Each panel entry's accessible name starts with its number ("1, Label"), so screen readers get it even though the badges are hidden from them. The badges come from core's `markers` option: the [core page](../core/#numbered-markers) says how they're placed and themed.
 
 ## In MDX docs pages
 
