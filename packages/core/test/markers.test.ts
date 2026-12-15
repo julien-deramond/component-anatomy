@@ -418,6 +418,17 @@ describe('markers', () => {
     c.destroy();
   });
 
+  it("keep discovering parts inside a page's own .ca-marker elements", () => {
+    document.body.innerHTML = '<div id="root"><div class="ca-marker"><span data-part="pin"></span></div></div>';
+    const root = document.getElementById('root')!;
+    setRect(root, { top: 0, left: 0, width: 400, height: 400 });
+    setRect(root.querySelector('[data-part="pin"]')!, { top: 100, left: 100, width: 20, height: 20 });
+    const c = createController({ root, markers: true });
+    expect(c.getParts().map((p) => p.id)).toEqual(['pin']);
+    expect(document.querySelectorAll('[data-anatomy-marker]')).toHaveLength(1);
+    c.destroy();
+  });
+
   it('pause while the root is off screen', async () => {
     // @ts-expect-error test stub
     globalThis.IntersectionObserver = IntersectionObserverStub;

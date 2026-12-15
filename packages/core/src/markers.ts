@@ -1,6 +1,8 @@
 import type { AnatomyPartDefinition, MarkerOptions, MarkerRenderContext } from './types.js';
 
-export const MARKER_CLASS = 'ca-marker';
+const MARKER_CLASS = 'ca-marker';
+/** Set on every badge core creates, so the registry can skip them without guessing from a class a page might use. */
+export const MARKER_ATTRIBUTE = 'data-anatomy-marker';
 const HIDDEN_CLASS = 'ca-marker--hidden';
 const STYLE_ID = 'ca-marker-styles';
 const FALLBACK_SIZE = 20;
@@ -163,6 +165,7 @@ export class AnatomyMarkers {
       const el = document.createElement('div');
       el.className = `${MARKER_CLASS} ${HIDDEN_CLASS}`;
       if (this.options.className) el.className += ` ${this.options.className}`;
+      el.setAttribute(MARKER_ATTRIBUTE, '');
       el.setAttribute('aria-hidden', 'true');
       applyVars(el, this.vars);
 

@@ -1,4 +1,4 @@
-import { MARKER_CLASS } from './markers.js';
+import { MARKER_ATTRIBUTE } from './markers.js';
 
 export type RegistryOptions = {
   /** Also read the native `part` attribute on elements inside shadow trees. */
@@ -21,7 +21,7 @@ const isCustomElement = (el: Element) => el.localName.includes('-');
  * them come and go. They're never parts, and their DOM is never a part change.
  */
 const isMarker = (node: Node | null): boolean =>
-  node instanceof Element && node.closest(`.${MARKER_CLASS}`) !== null;
+  node instanceof Element && node.closest(`[${MARKER_ATTRIBUTE}]`) !== null;
 
 /**
  * What the registry watches on the root and on every shadow root: elements
@@ -148,7 +148,7 @@ export class AnatomyRegistry {
    * shadow root — which a light-DOM check alone cannot see.
    */
   private mayHoldParts(el: Element): boolean {
-    if (el.classList.contains(MARKER_CLASS)) return false;
+    if (el.hasAttribute(MARKER_ATTRIBUTE)) return false;
     if (
       el.hasAttribute('data-part') ||
       (this.shadowParts && el.hasAttribute('part')) ||
@@ -191,7 +191,7 @@ export class AnatomyRegistry {
 
     const visit = (node: ParentNode, inShadow: boolean) => {
       Array.from(node.children).forEach((el) => {
-        if (el.classList.contains(MARKER_CLASS)) return;
+        if (el.hasAttribute(MARKER_ATTRIBUTE)) return;
         const ids = this.partIdsOf(el, inShadow);
         if (ids.length > 0) result.parts.push([el as HTMLElement, ids]);
         if (
