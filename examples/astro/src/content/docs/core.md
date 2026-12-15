@@ -171,7 +171,7 @@ See [Rendering customization](../customization/) for the full theming guide.
 createAnatomy({ root, panel, parts, markers: true });
 ```
 
-`markers` puts a numbered badge on every part at once, in the documented order: the order of `parts`, else of the panel's entries, else of the DOM. The anatomy then reads without a hover, on a touch screen, in a screenshot or on a slide. Each panel entry gets `data-anatomy-number`, so the panel can show the number too. Where the badges go, how they follow and clip, and how to draw your own with `renderMarker` are in the [core README](https://github.com/julien-deramond/component-anatomy/tree/main/packages/core#numbered-markers).
+`markers` puts a numbered badge on every part at once, in the documented order: the order of `parts`, else of the panel's entries, else of the DOM. The anatomy then reads without a hover, on a touch screen, in a screenshot or on a slide. Each panel entry gets `data-anatomy-number`, so the panel can show the number too. Where the badges go, how they follow and clip, and how to draw your own with `renderMarker` are in the [core README](https://github.com/julien-deramond/component-anatomy/tree/main/packages/core#numbered-markers). The Astro block has it as a [`markers` prop](../astro/#numbered-markers).
 
 ## Events
 
