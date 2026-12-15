@@ -150,7 +150,6 @@ function demo(id: string) {
   panel.querySelectorAll<HTMLElement>('[data-anatomy-number]').forEach((entry) => {
     const name = entry.querySelector<HTMLElement>('.panel-name')!;
     name.textContent = `${entry.dataset.anatomyNumber}. ${name.textContent}`;
-    entry.setAttribute('aria-label', `${entry.dataset.anatomyNumber}, ${name.textContent.split('. ')[1]}`);
   });
 
   const field = root.querySelector<HTMLElement>('.field--movable')!;

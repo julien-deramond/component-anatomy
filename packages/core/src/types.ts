@@ -88,11 +88,24 @@ export type OverlayOptions = {
 };
 
 export type MarkerRenderContext = OverlayRenderContext & {
+  /** The part's number, 1-based, in the documented order. */
   number: number;
+  /**
+   * Every number the element carries, ascending. An element with several
+   * part names (`part="tab selected"`) has one per documented name;
+   * `number` is the first.
+   */
+  numbers: number[];
 };
 
 export type MarkerOptions = {
+  /**
+   * Custom badge content. Return a string (used as textContent) or a Node
+   * (appended). Return null/undefined to fall back to the numbers, joined
+   * with ", ".
+   */
   renderMarker?: (ctx: MarkerRenderContext) => string | Node | null | undefined;
+  /** Extra class name(s) added to every badge. */
   className?: string;
 };
 
@@ -123,6 +136,11 @@ export type AnatomyOptions = {
   theme?: AnatomyTheme;
   /** Overlay rendering options and hooks. */
   overlay?: OverlayOptions;
+  /**
+   * Show a numbered badge on every part at once, numbered in the documented
+   * order (`parts`, else the panel's entries, else discovery order). Pass an
+   * object to customize the badges. Default: false.
+   */
   markers?: boolean | MarkerOptions;
 };
 

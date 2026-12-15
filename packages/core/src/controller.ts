@@ -107,10 +107,6 @@ export function createController(options: AnatomyOptions): AnatomyController {
       .map((el) => el.dataset.anatomyItem ?? '');
   }
 
-  function primaryPartId(ids: string[], documented: string[]): string {
-    return ids.length === 1 ? ids[0] : documented.find((id) => ids.includes(id)) ?? ids[0];
-  }
-
   function markerOrder(): string[] {
     const documented = documentedOrder();
     return documented.length > 0 ? documented : parts.map((p) => p.id);
@@ -118,21 +114,22 @@ export function createController(options: AnatomyOptions): AnatomyController {
 
   function renderMarkers() {
     if (!markers) return;
-    const documented = documentedOrder();
     const order = markerOrder();
     const seen = new Map<string, number>();
     const targets: MarkerTarget[] = [];
 
     registry.elements().forEach(([element, ids]) => {
-      const partId = primaryPartId(ids, documented);
-      const number = order.indexOf(partId) + 1;
-      if (number === 0) return;
+      const numbers = [...new Set(ids.map((id) => order.indexOf(id) + 1).filter((n) => n > 0))].sort(
+        (a, b) => a - b
+      );
+      if (numbers.length === 0) return;
+      const partId = order[numbers[0] - 1];
       const index = seen.get(partId) ?? 0;
       seen.set(partId, index + 1);
-      targets.push({ part: findPart(partId), number, element, index });
+      targets.push({ part: findPart(partId), numbers, element, index });
     });
 
-    markers.render(targets.sort((a, b) => a.number - b.number));
+    markers.render(targets.sort((a, b) => a.numbers[0] - b.numbers[0]));
 
     panel?.querySelectorAll<HTMLElement>('[data-anatomy-item]').forEach((el) => {
       const number = order.indexOf(el.dataset.anatomyItem ?? '') + 1;
@@ -153,7 +150,9 @@ export function createController(options: AnatomyOptions): AnatomyController {
     registry.elements().forEach(([el, ids]) => {
       // Hovering an element with several part names (`part="tab selected"`)
       // highlights one: the first documented, else the element's first name.
-      const partId = primaryPartId(ids, documented);
+      const partId = ids.length === 1
+        ? ids[0]
+        : documented.find((id) => ids.includes(id)) ?? ids[0];
 
       // Mouse only — no focus/blur here.
       // Preview elements are a live component; adding tabstops breaks
@@ -198,70 +197,14 @@ export function createController(options: AnatomyOptions): AnatomyController {
   }
 
   // Scroll + resize → reposition active overlays
-  const repositionAll = () => {
-    overlay.reposition();
-    markers?.reposition();
-  };
-  const onScroll = repositionAll;
-  const onResize = repositionAll;
+  const onScroll = () => overlay.reposition();
+  const onResize = () => overlay.reposition();
 
-  const resizeObserver = new ResizeObserver(repositionAll);
-  const styleObserver = new MutationObserver(repositionAll);
-  const STYLE_OBSERVE: MutationObserverInit = {
-    attributes: true,
-    attributeFilter: ['class', 'style'],
-    childList: true,
-    characterData: true,
-    subtree: true,
-  };
-
-  let running = 0;
-  let loopId: number | null = null;
-  const animationsRunning = (): boolean => {
-    if (typeof root.getAnimations !== 'function') return running > 0;
-    return [root, ...registry.shadowRoots()].some((scope) =>
-      scope.getAnimations(scope === root ? { subtree: true } : undefined).some(
-        (animation) => animation.playState === 'running'
-      )
-    );
-  };
-  const tick = () => {
-    markers?.position();
-    loopId = animationsRunning() ? requestAnimationFrame(tick) : null;
-  };
-  const onMotionStart = () => {
-    running += 1;
-    if (loopId === null) loopId = requestAnimationFrame(tick);
-  };
-  const onMotionEnd = () => {
-    running = Math.max(0, running - 1);
-    markers?.reposition();
-  };
-  const MOTION_START = ['transitionrun', 'animationstart'];
-  const MOTION_END = ['transitionend', 'transitioncancel', 'animationend', 'animationcancel'];
-
-  function attachTracking() {
-    if (!markers) return;
-    styleObserver.disconnect();
-    [root, ...registry.shadowRoots()].forEach((scope) => {
-      styleObserver.observe(scope, STYLE_OBSERVE);
-      MOTION_START.forEach((type) => scope.addEventListener(type, onMotionStart, true));
-      MOTION_END.forEach((type) => scope.addEventListener(type, onMotionEnd, true));
-      cleanupFns.push(() => {
-        MOTION_START.forEach((type) => scope.removeEventListener(type, onMotionStart, true));
-        MOTION_END.forEach((type) => scope.removeEventListener(type, onMotionEnd, true));
-      });
-    });
-    registry.elements().forEach(([el]) => {
-      resizeObserver.observe(el);
-      cleanupFns.push(() => resizeObserver.unobserve(el));
-    });
-  }
+  const resizeObserver = new ResizeObserver(() => overlay.reposition());
 
   function setup() {
     attachElementListeners();
     attachPanelListeners();
-    attachTracking();
 
     window.addEventListener('scroll', onScroll, { passive: true, capture: true });
     window.addEventListener('resize', onResize, { passive: true });
@@ -274,7 +217,6 @@ export function createController(options: AnatomyOptions): AnatomyController {
       rediscoverParts();
       attachElementListeners();
       attachPanelListeners();
-      attachTracking();
       renderMarkers();
     });
 
@@ -298,7 +240,6 @@ export function createController(options: AnatomyOptions): AnatomyController {
       rediscoverParts();
       attachElementListeners();
       attachPanelListeners();
-      attachTracking();
       renderMarkers();
     },
 
@@ -310,10 +251,6 @@ export function createController(options: AnatomyOptions): AnatomyController {
       window.removeEventListener('scroll', onScroll, { capture: true });
       window.removeEventListener('resize', onResize);
       resizeObserver.disconnect();
-      styleObserver.disconnect();
-      if (loopId !== null) cancelAnimationFrame(loopId);
-      loopId = null;
-      running = 0;
       overlay.destroy();
       markers?.destroy();
       clearPanelNumbers();

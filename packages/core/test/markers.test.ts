@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { createController } from '../src/controller.js';
 
 const raf = () => new Promise((r) => requestAnimationFrame(() => r(null)));
@@ -47,17 +47,49 @@ function mountSlider() {
 
 const markers = () => Array.from(document.querySelectorAll<HTMLElement>('.ca-marker'));
 const visibleMarkers = () => markers().filter((m) => !m.classList.contains('ca-marker--hidden'));
-const texts = () => markers().map((m) => m.textContent);
+const isHidden = (marker: HTMLElement) => marker.classList.contains('ca-marker--hidden');
 
 function boxOf(marker: HTMLElement) {
-  const [, x, y] = /translate\(([-\d.]+)px, ([-\d.]+)px\)/.exec(marker.style.transform) ?? [];
+  const [, x, y = '0'] = /translate\(([-\d.]+)px(?:, ([-\d.]+)px)?\)/.exec(marker.style.transform) ?? [];
   return { left: Number(x), top: Number(y), right: Number(x) + 20, bottom: Number(y) + 20 };
+}
+
+function recordNumbers() {
+  const numbers = new Map<Element, number[]>();
+  const badges = new Map<Element, HTMLElement>();
+  return {
+    numbers,
+    badgeOf: (element: Element) => badges.get(element)!,
+    renderMarker: ({ element, numbers: all }: { element: HTMLElement; numbers: number[] }) => {
+      numbers.set(element, all);
+      const span = document.createElement('span');
+      span.textContent = all.join(', ');
+      queueMicrotask(() => badges.set(element, span.parentElement as HTMLElement));
+      return span;
+    },
+  };
+}
+
+class IntersectionObserverStub {
+  static last: IntersectionObserverStub | null = null;
+  constructor(public callback: (entries: { isIntersecting: boolean }[]) => void) {
+    IntersectionObserverStub.last = this;
+  }
+  observe() {}
+  unobserve() {}
+  disconnect() {}
 }
 
 describe('markers', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
     document.getElementById('ca-marker-styles')?.remove();
+  });
+
+  afterEach(() => {
+    // @ts-expect-error test stub
+    delete globalThis.IntersectionObserver;
+    IntersectionObserverStub.last = null;
   });
 
   it('are off by default', () => {
@@ -68,25 +100,34 @@ describe('markers', () => {
     c.destroy();
   });
 
-  it('number the parts in the order of `parts`, not the DOM', () => {
-    const { root } = mountSlider();
+  it('number each element in the order of `parts`, not the DOM', () => {
+    const { root, part } = mountSlider();
+    const record = recordNumbers();
     const c = createController({
       root,
-      markers: true,
+      markers: { renderMarker: record.renderMarker },
       parts: [
         { id: 'thumb', name: 'Thumb' },
         { id: 'fill', name: 'Fill' },
         { id: 'track', name: 'Track' },
       ],
     });
-    expect(texts()).toEqual(['1', '2', '3']);
+    expect(record.numbers.get(part('thumb'))).toEqual([1]);
+    expect(record.numbers.get(part('fill'))).toEqual([2]);
+    expect(record.numbers.get(part('track'))).toEqual([3]);
+    expect(record.numbers.has(part('mark', 0))).toBe(false);
     c.destroy();
   });
 
-  it('number the parts in the order of the panel entries without `parts`', () => {
-    const { root, panel } = mountSlider();
-    const c = createController({ root, panel, markers: true });
-    expect(texts()).toEqual(['1', '2', '3', '3']);
+  it('number each element in the order of the panel entries without `parts`', () => {
+    const { root, panel, part } = mountSlider();
+    const record = recordNumbers();
+    const c = createController({ root, panel, markers: { renderMarker: record.renderMarker } });
+    expect(record.numbers.get(part('thumb'))).toEqual([1]);
+    expect(record.numbers.get(part('track'))).toEqual([2]);
+    expect(record.numbers.get(part('mark', 0))).toEqual([3]);
+    expect(record.numbers.get(part('mark', 1))).toEqual([3]);
+    expect(record.numbers.has(part('fill'))).toBe(false);
     expect(
       Array.from(panel.querySelectorAll<HTMLElement>('[data-anatomy-item]')).map(
         (el) => el.dataset.anatomyNumber
@@ -96,10 +137,48 @@ describe('markers', () => {
   });
 
   it('number auto-discovered parts in DOM order without `parts` or a panel', () => {
-    const { root } = mountSlider();
-    const c = createController({ root, markers: true });
-    expect(texts()).toEqual(['1', '2', '3', '4', '4']);
+    const { root, part } = mountSlider();
+    const record = recordNumbers();
+    const c = createController({ root, markers: { renderMarker: record.renderMarker } });
+    expect(record.numbers.get(part('track'))).toEqual([1]);
+    expect(record.numbers.get(part('fill'))).toEqual([2]);
+    expect(record.numbers.get(part('thumb'))).toEqual([3]);
+    expect(record.numbers.get(part('mark', 0))).toEqual([4]);
+    expect(record.numbers.get(part('mark', 1))).toEqual([4]);
     c.destroy();
+  });
+
+  it('show every number of an element with several part names', () => {
+    document.body.innerHTML = '<div id="root"><div id="host"></div></div>';
+    const root = document.getElementById('root')!;
+    const shadow = document.getElementById('host')!.attachShadow({ mode: 'open' });
+    shadow.innerHTML = '<div part="tab selected"></div><div part="tab"></div>';
+    const [selected, other] = Array.from(shadow.querySelectorAll('div'));
+    const record = recordNumbers();
+    const c = createController({
+      root,
+      shadowParts: true,
+      parts: [
+        { id: 'tab', name: 'Tab' },
+        { id: 'selected', name: 'Selected' },
+      ],
+      markers: { renderMarker: record.renderMarker },
+    });
+    expect(record.numbers.get(selected)).toEqual([1, 2]);
+    expect(record.numbers.get(other)).toEqual([1]);
+    c.destroy();
+
+    const plain = createController({
+      root,
+      shadowParts: true,
+      parts: [
+        { id: 'tab', name: 'Tab' },
+        { id: 'selected', name: 'Selected' },
+      ],
+      markers: true,
+    });
+    expect(markers().map((m) => m.textContent).sort()).toEqual(['1', '1, 2']);
+    plain.destroy();
   });
 
   it('give every element of a shared part the same number', () => {
@@ -129,12 +208,12 @@ describe('markers', () => {
           part.id === 'mark' ? `${number}.${index + 1}` : null,
       },
     });
-    expect(texts()).toEqual(['1', '2', '3.1', '3.2']);
+    expect(markers().map((m) => m.textContent)).toEqual(['1', '2', '3.1', '3.2']);
     markers().forEach((m) => expect(m.classList.contains('custom')).toBe(true));
     c.destroy();
   });
 
-  it('sit on a corner of their part, nudged apart when they would overlap', () => {
+  it('sit just outside a corner of their part, on another corner when two would overlap', () => {
     const { root, part } = mountSlider();
     setRect(part('fill'), { top: 90, left: 20, width: 360, height: 20 });
     const c = createController({
@@ -146,8 +225,34 @@ describe('markers', () => {
       ],
     });
     const [track, fill] = markers().map(boxOf);
-    expect(track).toMatchObject({ left: 10, top: 80 });
-    expect(fill).toMatchObject({ left: 370, top: 80 });
+    expect(track).toMatchObject({ left: 0, top: 70 });
+    expect(fill).toMatchObject({ left: 380, top: 70 });
+    c.destroy();
+  });
+
+  it('move a badge inside the visible area when no corner fits', () => {
+    const { root, part } = mountSlider();
+    setRect(part('track'), { top: 0, left: 0, width: 400, height: 20 });
+    const c = createController({ root, markers: true, parts: [{ id: 'track', name: 'Track' }] });
+    const [track] = markers();
+    expect(isHidden(track)).toBe(false);
+    expect(boxOf(track)).toMatchObject({ left: 0, top: 0 });
+    expect(track.style.clipPath).toBe('');
+    c.destroy();
+  });
+
+  it('keep the number of a visible part when every corner is taken', () => {
+    document.body.innerHTML = `
+      <div id="root">
+        <div data-part="a"></div><div data-part="b"></div><div data-part="c"></div>
+        <div data-part="d"></div><div data-part="e"></div>
+      </div>`;
+    const root = document.getElementById('root')!;
+    setRect(root, { top: 0, left: 0, width: 60, height: 60 });
+    root.querySelectorAll('[data-part]').forEach((el) => setRect(el, { top: 20, left: 20, width: 20, height: 20 }));
+    const c = createController({ root, markers: true });
+    expect(visibleMarkers()).toHaveLength(5);
+    expect(boxOf(markers()[4])).toMatchObject({ left: 10, top: 10 });
     c.destroy();
   });
 
@@ -156,12 +261,21 @@ describe('markers', () => {
     setRect(part('thumb'), { top: 300, left: 190, width: 40, height: 40 });
     const c = createController({ root, panel, markers: true });
     const thumb = markers().find((m) => m.textContent === '1')!;
-    expect(thumb.classList.contains('ca-marker--hidden')).toBe(true);
+    expect(isHidden(thumb)).toBe(true);
     expect(visibleMarkers()).toHaveLength(3);
     c.destroy();
   });
 
-  it('hide the marker of a part clipped by an ancestor that hides its overflow', () => {
+  it('hide the marker of a part hidden with visibility or opacity', () => {
+    const { root, panel, part } = mountSlider();
+    (part('thumb') as HTMLElement).checkVisibility = () => false;
+    const c = createController({ root, panel, markers: true });
+    const thumb = markers().find((m) => m.textContent === '1')!;
+    expect(isHidden(thumb)).toBe(true);
+    c.destroy();
+  });
+
+  it('hide the marker of a part clipped by an ancestor inside the root', () => {
     document.body.innerHTML = `
       <div id="root">
         <div id="scroller" style="overflow: hidden">
@@ -177,27 +291,101 @@ describe('markers', () => {
     c.destroy();
   });
 
-  it('clip a marker that crosses the edge of the root', () => {
-    const { root, part } = mountSlider();
-    setRect(part('track'), { top: 0, left: 0, width: 400, height: 20 });
-    const c = createController({ root, markers: true, parts: [{ id: 'track', name: 'Track' }] });
-    const [track] = markers();
-    expect(track.classList.contains('ca-marker--hidden')).toBe(false);
-    expect(track.style.clipPath).toBe('inset(10px 0px 0px 10px)');
+  it('hide the marker of a part clipped by a container above the root', () => {
+    document.body.innerHTML = `
+      <div id="scroller" style="overflow: auto">
+        <div id="root"><div data-part="row"></div></div>
+      </div>`;
+    const root = document.getElementById('root')!;
+    setRect(document.getElementById('scroller')!, { top: 0, left: 0, width: 400, height: 150 });
+    setRect(root, { top: 0, left: 0, width: 400, height: 400 });
+    setRect(root.querySelector('[data-part="row"]')!, { top: 200, left: 0, width: 400, height: 40 });
+    const c = createController({ root, markers: true });
+    expect(visibleMarkers()).toHaveLength(0);
     c.destroy();
   });
 
-  it('follow their part when its style changes', async () => {
+  it('hide the marker of a slotted part clipped inside the shadow tree', () => {
+    document.body.innerHTML = '<div id="root"><div id="carousel"><div data-part="slide"></div></div></div>';
+    const root = document.getElementById('root')!;
+    const carousel = document.getElementById('carousel')!;
+    carousel.attachShadow({ mode: 'open' }).innerHTML =
+      '<div id="viewport" style="overflow: hidden"><slot></slot></div>';
+    setRect(root, { top: 0, left: 0, width: 400, height: 400 });
+    setRect(carousel.shadowRoot!.getElementById('viewport')!, { top: 0, left: 0, width: 100, height: 100 });
+    setRect(carousel.querySelector('[data-part="slide"]')!, { top: 0, left: 200, width: 100, height: 100 });
+    const c = createController({ root, markers: true });
+    expect(visibleMarkers()).toHaveLength(0);
+    c.destroy();
+  });
+
+  it('follow their part when it moves, with nothing changing in the DOM', async () => {
     const { root, part } = mountSlider();
     const c = createController({ root, markers: true, parts: [{ id: 'thumb', name: 'Thumb' }] });
-    expect(boxOf(markers()[0])).toMatchObject({ left: 180, top: 70 });
+    expect(boxOf(markers()[0])).toMatchObject({ left: 170, top: 60 });
 
     setRect(part('thumb'), { top: 80, left: 250, width: 40, height: 40 });
-    (part('thumb') as HTMLElement).style.left = '250px';
-    await Promise.resolve();
+    await raf();
     await raf();
 
-    expect(boxOf(markers()[0])).toMatchObject({ left: 240, top: 70 });
+    expect(boxOf(markers()[0])).toMatchObject({ left: 230, top: 60 });
+    c.destroy();
+  });
+
+  it('keep following their part after refresh()', async () => {
+    const { root, part } = mountSlider();
+    const c = createController({ root, markers: true, parts: [{ id: 'thumb', name: 'Thumb' }] });
+    c.refresh();
+    setRect(part('thumb'), { top: 80, left: 250, width: 40, height: 40 });
+    await raf();
+    await raf();
+    expect(boxOf(markers()[0])).toMatchObject({ left: 230, top: 60 });
+    c.destroy();
+  });
+
+  it('write nothing while the layout stays the same, even with the body as root', async () => {
+    document.body.innerHTML = '<div data-part="a"></div>';
+    setRect(document.body, { top: 0, left: 0, width: 400, height: 400 });
+    setRect(document.querySelector('[data-part="a"]')!, { top: 100, left: 100, width: 40, height: 40 });
+    const c = createController({ root: document.body, markers: true });
+    const writes: MutationRecord[] = [];
+    const observer = new MutationObserver((records) => writes.push(...records));
+    observer.observe(markers()[0], { attributes: true });
+    await raf();
+    await raf();
+    await raf();
+    observer.disconnect();
+    expect(writes).toHaveLength(0);
+    c.destroy();
+  });
+
+  it('pause while the root is off screen', async () => {
+    // @ts-expect-error test stub
+    globalThis.IntersectionObserver = IntersectionObserverStub;
+    const { root, part } = mountSlider();
+    const c = createController({ root, markers: true, parts: [{ id: 'thumb', name: 'Thumb' }] });
+    const io = IntersectionObserverStub.last!;
+
+    io.callback([{ isIntersecting: false }]);
+    setRect(part('thumb'), { top: 80, left: 250, width: 40, height: 40 });
+    await raf();
+    await raf();
+    expect(boxOf(markers()[0])).toMatchObject({ left: 170, top: 60 });
+
+    io.callback([{ isIntersecting: true }]);
+    await raf();
+    await raf();
+    expect(boxOf(markers()[0])).toMatchObject({ left: 230, top: 60 });
+    c.destroy();
+  });
+
+  it('stay in place when the theme changes', () => {
+    const { root, panel } = mountSlider();
+    const c = createController({ root, panel, markers: true });
+    const before = markers().map((m) => m.style.transform);
+    c.setTheme({ accent: '#0d9488' });
+    expect(markers().map((m) => m.style.transform)).toEqual(before);
+    expect(visibleMarkers()).toHaveLength(4);
     c.destroy();
   });
 

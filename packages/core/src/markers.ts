@@ -1,6 +1,5 @@
 import type { AnatomyPartDefinition, MarkerOptions, MarkerRenderContext } from './types.js';
 
-
 const MARKER_CLASS = 'ca-marker';
 const HIDDEN_CLASS = 'ca-marker--hidden';
 const STYLE_ID = 'ca-marker-styles';
@@ -51,7 +50,7 @@ function applyVars(el: HTMLElement, vars: Record<string, string>) {
 
 export type MarkerTarget = {
   part: AnatomyPartDefinition;
-  number: number;
+  numbers: number[];
   element: HTMLElement;
   index: number;
 };
@@ -67,41 +66,55 @@ const intersect = (a: Box, b: Box): Box => ({
 
 const isEmpty = (box: Box) => box.right <= box.left || box.bottom <= box.top;
 
+const contains = (outer: Box, inner: Box) =>
+  inner.left >= outer.left && inner.right <= outer.right && inner.top >= outer.top && inner.bottom <= outer.bottom;
+
 const overlaps = (a: Box, b: Box) =>
   a.left < b.right + GAP && b.left < a.right + GAP && a.top < b.bottom + GAP && b.top < a.bottom + GAP;
 
 const CLIPPING = /(hidden|clip|scroll|auto)/;
 
 function parentOf(el: Element): Element | null {
+  if (el.assignedSlot) return el.assignedSlot;
   if (el.parentElement) return el.parentElement;
   const rootNode = el.getRootNode();
   return rootNode instanceof ShadowRoot ? rootNode.host : null;
 }
 
-function visibleArea(element: HTMLElement, root: HTMLElement): Box {
-  let area: Box = root.getBoundingClientRect();
-  for (let el = parentOf(element); el && el !== root; el = parentOf(el)) {
-    const style = getComputedStyle(el);
-    if (CLIPPING.test(style.overflowX) || CLIPPING.test(style.overflowY)) {
-      area = intersect(area, el.getBoundingClientRect());
-    }
-  }
-  return area;
+function isShown(element: HTMLElement, rect: DOMRect): boolean {
+  if (rect.width <= 0 && rect.height <= 0) return false;
+  if (typeof element.checkVisibility !== 'function') return true;
+  return element.checkVisibility({ visibilityProperty: true, opacityProperty: true });
 }
 
 type Badge = { el: HTMLDivElement; target: MarkerTarget };
 
 export class AnatomyMarkers {
   private badges: Badge[] = [];
-  private rafId: number | null = null;
+  private loopId: number | null = null;
+  private onScreen = true;
+  private layout: number[] = [];
   private vars: Record<string, string>;
   private options: MarkerOptions;
   private root: HTMLElement;
+  private visibility: IntersectionObserver | null;
 
   constructor(root: HTMLElement, vars: Record<string, string> = {}, options: MarkerOptions = {}) {
     this.root = root;
     this.vars = vars;
     this.options = options;
+    this.visibility =
+      typeof IntersectionObserver === 'function'
+        ? new IntersectionObserver((entries) => {
+            this.onScreen = entries[entries.length - 1].isIntersecting;
+            if (this.onScreen) {
+              this.start();
+            } else {
+              this.stop();
+              this.position();
+            }
+          })
+        : null;
     injectStyles();
   }
 
@@ -118,17 +131,21 @@ export class AnatomyMarkers {
         part: target.part,
         element: target.element,
         index: target.index,
-        number: target.number,
+        number: target.numbers[0],
+        numbers: target.numbers,
       };
       const custom = this.options.renderMarker?.(ctx);
       if (typeof custom === 'string') el.textContent = custom;
       else if (custom instanceof Node) el.appendChild(custom);
-      else el.textContent = String(target.number);
+      else el.textContent = target.numbers.join(', ');
 
       document.body.appendChild(el);
       return { el, target };
     });
     this.position();
+    if (this.badges.length === 0) return;
+    this.visibility?.observe(this.root);
+    this.start();
   }
 
   setVars(vars: Record<string, string>): void {
@@ -140,60 +157,119 @@ export class AnatomyMarkers {
     this.position();
   }
 
-  reposition(): void {
-    if (this.badges.length === 0 || this.rafId !== null) return;
-    this.rafId = requestAnimationFrame(() => {
-      this.rafId = null;
-      this.position();
-    });
-  }
-
   clear(): void {
-    if (this.rafId !== null) {
-      cancelAnimationFrame(this.rafId);
-      this.rafId = null;
-    }
+    this.stop();
+    this.visibility?.disconnect();
     this.badges.forEach(({ el }) => el.remove());
     this.badges = [];
+    this.layout = [];
   }
 
   destroy(): void {
     this.clear();
   }
 
+  private start(): void {
+    if (this.loopId !== null || !this.onScreen || this.badges.length === 0) return;
+    this.loopId = requestAnimationFrame(this.tick);
+  }
+
+  private stop(): void {
+    if (this.loopId !== null) cancelAnimationFrame(this.loopId);
+    this.loopId = null;
+  }
+
+  private tick = (): void => {
+    this.loopId = requestAnimationFrame(this.tick);
+    if (this.layoutChanged()) this.position();
+  };
+
+  private readLayout(): number[] {
+    const root = this.root.getBoundingClientRect();
+    const values = [innerWidth, innerHeight, root.left, root.top, root.width, root.height];
+    this.badges.forEach(({ target }) => {
+      const rect = target.element.getBoundingClientRect();
+      values.push(rect.left, rect.top, rect.width, rect.height, isShown(target.element, rect) ? 1 : 0);
+    });
+    return values;
+  }
+
+  private layoutChanged(): boolean {
+    const next = this.readLayout();
+    const changed = next.length !== this.layout.length || next.some((value, i) => value !== this.layout[i]);
+    this.layout = next;
+    return changed;
+  }
+
   position(): void {
+    this.layout = this.readLayout();
+    const viewport: Box = { top: 0, left: 0, right: innerWidth, bottom: innerHeight };
+    const rootArea = intersect(viewport, this.root.getBoundingClientRect());
+    const clips = new Map<Element, Box | null>();
+    const clipOf = (el: Element): Box | null => {
+      if (!clips.has(el)) {
+        const style = getComputedStyle(el);
+        clips.set(
+          el,
+          CLIPPING.test(style.overflowX) || CLIPPING.test(style.overflowY) ? el.getBoundingClientRect() : null
+        );
+      }
+      return clips.get(el)!;
+    };
+    const visibleArea = (element: HTMLElement): Box => {
+      let area = rootArea;
+      for (let el = parentOf(element); el && el !== document.documentElement; el = parentOf(el)) {
+        const clip = clipOf(el);
+        if (clip) area = intersect(area, clip);
+      }
+      return area;
+    };
+
     const placed: Box[] = [];
 
     this.badges.forEach(({ el, target }) => {
       const rect = target.element.getBoundingClientRect();
-      const area = visibleArea(target.element, this.root);
-      const hasBox = rect.width > 0 || rect.height > 0;
-      if (!hasBox || isEmpty(intersect(rect, area))) {
+      const area = visibleArea(target.element);
+      if (!isShown(target.element, rect) || isEmpty(intersect(rect, area))) {
         el.classList.add(HIDDEN_CLASS);
         return;
       }
 
       const width = el.offsetWidth || FALLBACK_SIZE;
       const height = el.offsetHeight || FALLBACK_SIZE;
-      const at = (x: number, y: number): Box => ({
-        left: x - width / 2,
-        top: y - height / 2,
-        right: x + width / 2,
-        bottom: y + height / 2,
-      });
+      const at = (left: number, top: number): Box => ({ left, top, right: left + width, bottom: top + height });
+      const clamp = (box: Box): Box =>
+        at(
+          Math.min(Math.max(box.left, area.left), Math.max(area.left, area.right - width)),
+          Math.min(Math.max(box.top, area.top), Math.max(area.top, area.bottom - height))
+        );
+      const free = (box: Box) => !placed.some((other) => overlaps(box, other));
 
-      const corners = [
-        at(rect.left, rect.top),
-        at(rect.right, rect.top),
-        at(rect.left, rect.bottom),
+      const outside = [
+        at(rect.left - width, rect.top - height),
+        at(rect.right, rect.top - height),
+        at(rect.left - width, rect.bottom),
         at(rect.right, rect.bottom),
       ];
-      let box = corners.find((corner) => !placed.some((other) => overlaps(corner, other)));
+      const centered = [
+        at(rect.left - width / 2, rect.top - height / 2),
+        at(rect.right - width / 2, rect.top - height / 2),
+        at(rect.left - width / 2, rect.bottom - height / 2),
+        at(rect.right - width / 2, rect.bottom - height / 2),
+      ];
+      const clamped = centered.map(clamp);
+
+      let box =
+        [...outside, ...centered].find((candidate) => contains(area, candidate) && free(candidate)) ??
+        clamped.find(free);
       if (!box) {
-        box = corners[0];
-        for (let i = 0; i < MAX_NUDGES && placed.some((other) => overlaps(box!, other)); i++) {
-          box = { ...box, left: box.left + width + GAP, right: box.right + width + GAP };
+        let nudged = clamped[0];
+        for (let i = 0; i < MAX_NUDGES && !free(nudged); i++) {
+          const next = at(nudged.left + width + GAP, nudged.top);
+          if (next.right > area.right) break;
+          nudged = next;
         }
+        box = free(nudged) ? nudged : clamped[0];
       }
 
       const visible = intersect(box, area);
