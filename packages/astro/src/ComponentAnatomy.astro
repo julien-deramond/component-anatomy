@@ -91,6 +91,7 @@ const renderedParts = await Promise.all(
     <div
       class="ca-panel"
       data-anatomy-panel={instanceId}
+      style={markers && renderedParts.length > 0 ? `--ca-number-digits: ${String(renderedParts.length).length}` : undefined}
       role="list"
       aria-label="Anatomy parts"
     >
@@ -262,13 +263,21 @@ const renderedParts = await Promise.all(
     transition: background 120ms ease, border-color 120ms ease;
   }
 
+  /* Wide enough for the longest number, so every name and description lines up. */
+  .ca-part-entry--numbered {
+    --ca-number-width: max(
+      20px,
+      calc(var(--ca-number-digits, 1) * 0.62 * var(--ca-label-font-size, 11px) + 10px)
+    );
+  }
+
   /* With markers, the part's number takes the dot's place: the badge the canvas shows. */
   .ca-part-number {
     box-sizing: border-box;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 20px;
+    width: var(--ca-number-width);
     height: 20px;
     padding: 0 5px;
     border-radius: 10px;
@@ -284,6 +293,12 @@ const renderedParts = await Promise.all(
   .ca-part-entry[data-active] .ca-part-indicator {
     background: var(--ca-panel-accent, var(--ca-label-bg, #4f46e5));
     border-color: var(--ca-panel-accent, var(--ca-label-bg, #4f46e5));
+  }
+
+  /* The number is already filled with the badge color: a ring marks the active part. */
+  .ca-part-entry[data-active] .ca-part-number {
+    outline: 2px solid var(--ca-panel-accent, var(--ca-label-bg, #4f46e5));
+    outline-offset: 2px;
   }
 
   .ca-part-name {
@@ -324,7 +339,7 @@ const renderedParts = await Promise.all(
   }
 
   .ca-part-entry--numbered .ca-part-description {
-    padding-left: 28px; /* aligns with text after the number */
+    padding-left: calc(var(--ca-number-width) + 8px); /* aligns with text after the number */
   }
 
   .ca-part-description :global(p) { margin: 0 0 0.5em; }
