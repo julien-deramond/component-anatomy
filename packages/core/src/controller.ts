@@ -252,8 +252,10 @@ export function createController(options: AnatomyOptions): AnatomyController {
       window.removeEventListener('resize', onResize);
       resizeObserver.disconnect();
       overlay.destroy();
-      markers?.destroy();
-      clearPanelNumbers();
+      if (markers) {
+        markers.destroy();
+        clearPanelNumbers();
+      }
       registry.destroy();
       listeners.clear();
     },

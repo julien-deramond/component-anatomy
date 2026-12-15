@@ -56,15 +56,12 @@ function boxOf(marker: HTMLElement) {
 
 function recordNumbers() {
   const numbers = new Map<Element, number[]>();
-  const badges = new Map<Element, HTMLElement>();
   return {
     numbers,
-    badgeOf: (element: Element) => badges.get(element)!,
     renderMarker: ({ element, numbers: all }: { element: HTMLElement; numbers: number[] }) => {
       numbers.set(element, all);
       const span = document.createElement('span');
       span.textContent = all.join(', ');
-      queueMicrotask(() => badges.set(element, span.parentElement as HTMLElement));
       return span;
     },
   };
@@ -305,6 +302,43 @@ describe('markers', () => {
     c.destroy();
   });
 
+  it("don't clip to the body when its overflow belongs to the viewport", () => {
+    document.body.innerHTML = '<div id="root"><div data-part="row"></div></div>';
+    document.body.style.overflowX = 'hidden';
+    const root = document.getElementById('root')!;
+    setRect(document.body, { top: -500, left: 0, width: 400, height: 600 });
+    setRect(root, { top: 0, left: 0, width: 400, height: 400 });
+    setRect(root.querySelector('[data-part="row"]')!, { top: 200, left: 40, width: 300, height: 40 });
+    const c = createController({ root, markers: true });
+    expect(visibleMarkers()).toHaveLength(1);
+    c.destroy();
+
+    document.documentElement.style.overflow = 'hidden';
+    const clipped = createController({ root, markers: true });
+    expect(visibleMarkers()).toHaveLength(0);
+    clipped.destroy();
+    document.documentElement.style.overflow = '';
+    document.body.removeAttribute('style');
+  });
+
+  it('hide the marker of a part when its clipping container shrinks', async () => {
+    document.body.innerHTML = `
+      <div id="root"><div id="pane" style="overflow: hidden"><div data-part="row"></div></div></div>`;
+    const root = document.getElementById('root')!;
+    const pane = document.getElementById('pane')!;
+    setRect(root, { top: 0, left: 0, width: 400, height: 400 });
+    setRect(pane, { top: 0, left: 0, width: 400, height: 400 });
+    setRect(root.querySelector('[data-part="row"]')!, { top: 200, left: 40, width: 300, height: 40 });
+    const c = createController({ root, markers: true });
+    expect(visibleMarkers()).toHaveLength(1);
+
+    setRect(pane, { top: 0, left: 0, width: 400, height: 100 });
+    await raf();
+    await raf();
+    expect(visibleMarkers()).toHaveLength(0);
+    c.destroy();
+  });
+
   it('hide the marker of a slotted part clipped inside the shadow tree', () => {
     document.body.innerHTML = '<div id="root"><div id="carousel"><div data-part="slide"></div></div></div>';
     const root = document.getElementById('root')!;
@@ -359,6 +393,31 @@ describe('markers', () => {
     c.destroy();
   });
 
+  it("don't take their own badges for parts, with the body as root", async () => {
+    document.body.innerHTML = '<div data-part="a"></div>';
+    setRect(document.body, { top: 0, left: 0, width: 400, height: 400 });
+    setRect(document.querySelector('[data-part="a"]')!, { top: 100, left: 100, width: 40, height: 40 });
+    let calls = 0;
+    const c = createController({
+      root: document.body,
+      markers: {
+        renderMarker: ({ number }) => {
+          // A loop would never settle: stop it so the test fails instead of hanging.
+          if (++calls > 20) return null;
+          const span = document.createElement('span');
+          span.dataset.part = 'badge-content';
+          span.textContent = String(number);
+          return span;
+        },
+      },
+    });
+    await Promise.resolve();
+    await raf();
+    expect(calls).toBe(1);
+    expect(c.getParts().map((p) => p.id)).toEqual(['a']);
+    c.destroy();
+  });
+
   it('pause while the root is off screen', async () => {
     // @ts-expect-error test stub
     globalThis.IntersectionObserver = IntersectionObserverStub;
@@ -395,5 +454,14 @@ describe('markers', () => {
     c.destroy();
     expect(markers()).toHaveLength(0);
     expect(panel.querySelector('[data-anatomy-number]')).toBeNull();
+  });
+
+  it("leave the panel's own data-anatomy-number alone when markers are off", () => {
+    const { root, panel } = mountSlider();
+    const entry = panel.querySelector<HTMLElement>('[data-anatomy-item]')!;
+    entry.dataset.anatomyNumber = '42';
+    const c = createController({ root, panel });
+    c.destroy();
+    expect(entry.dataset.anatomyNumber).toBe('42');
   });
 });

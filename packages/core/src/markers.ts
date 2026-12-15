@@ -1,6 +1,6 @@
 import type { AnatomyPartDefinition, MarkerOptions, MarkerRenderContext } from './types.js';
 
-const MARKER_CLASS = 'ca-marker';
+export const MARKER_CLASS = 'ca-marker';
 const HIDDEN_CLASS = 'ca-marker--hidden';
 const STYLE_ID = 'ca-marker-styles';
 const FALLBACK_SIZE = 20;
@@ -73,6 +73,38 @@ const overlaps = (a: Box, b: Box) =>
   a.left < b.right + GAP && b.left < a.right + GAP && a.top < b.bottom + GAP && b.top < a.bottom + GAP;
 
 const CLIPPING = /(hidden|clip|scroll|auto)/;
+const PAINT_CONTAINMENT = /\b(paint|content|strict)\b/;
+
+/**
+ * Whether an element clips what it contains. `<body>` doesn't when its
+ * overflow is handed to the viewport, which happens while `<html>` keeps
+ * `overflow: visible`, even though its computed style still says `hidden`.
+ */
+function clips(el: Element, style: CSSStyleDeclaration): boolean {
+  if (style.display === 'inline' || style.display === 'contents') return false;
+  if (el === document.body) {
+    const html = getComputedStyle(document.documentElement);
+    if (html.overflowX === 'visible' && html.overflowY === 'visible') return false;
+  }
+  return (
+    CLIPPING.test(style.overflowX) || CLIPPING.test(style.overflowY) || PAINT_CONTAINMENT.test(style.contain ?? '')
+  );
+}
+
+/** The padding box, where a container clips: its borders and scrollbars don't show content. */
+function clipBox(el: Element): Box {
+  const rect = el.getBoundingClientRect();
+  // jsdom and SVG elements report no client or offset size: fall back to the border box.
+  if (!(el instanceof HTMLElement) || el.offsetWidth === 0 || el.offsetHeight === 0) {
+    return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom };
+  }
+  // Client sizes ignore transforms, the rect doesn't: scale them to match.
+  const sx = rect.width / el.offsetWidth;
+  const sy = rect.height / el.offsetHeight;
+  const left = rect.left + el.clientLeft * sx;
+  const top = rect.top + el.clientTop * sy;
+  return { left, top, right: left + el.clientWidth * sx, bottom: top + el.clientHeight * sy };
+}
 
 function parentOf(el: Element): Element | null {
   if (el.assignedSlot) return el.assignedSlot;
@@ -87,13 +119,20 @@ function isShown(element: HTMLElement, rect: DOMRect): boolean {
   return element.checkVisibility({ visibilityProperty: true, opacityProperty: true });
 }
 
-type Badge = { el: HTMLDivElement; target: MarkerTarget };
+// Touch the class only when it changes: every write is a mutation and a style recalc.
+const hide = (el: HTMLElement) => {
+  if (!el.classList.contains(HIDDEN_CLASS)) el.classList.add(HIDDEN_CLASS);
+};
+
+type Badge = { el: HTMLDivElement; target: MarkerTarget; transform: string; clipPath: string };
 
 export class AnatomyMarkers {
   private badges: Badge[] = [];
   private loopId: number | null = null;
   private onScreen = true;
   private layout: number[] = [];
+  /** The ancestors that clipped a part at the last placement, watched by the loop. */
+  private clippers: Element[] = [];
   private vars: Record<string, string>;
   private options: MarkerOptions;
   private root: HTMLElement;
@@ -140,7 +179,7 @@ export class AnatomyMarkers {
       else el.textContent = target.numbers.join(', ');
 
       document.body.appendChild(el);
-      return { el, target };
+      return { el, target, transform: '', clipPath: '' };
     });
     this.position();
     if (this.badges.length === 0) return;
@@ -150,9 +189,11 @@ export class AnatomyMarkers {
 
   setVars(vars: Record<string, string>): void {
     this.vars = vars;
-    this.badges.forEach(({ el }) => {
-      el.removeAttribute('style');
-      applyVars(el, vars);
+    this.badges.forEach((badge) => {
+      badge.el.removeAttribute('style');
+      badge.transform = '';
+      badge.clipPath = '';
+      applyVars(badge.el, vars);
     });
     this.position();
   }
@@ -163,6 +204,7 @@ export class AnatomyMarkers {
     this.badges.forEach(({ el }) => el.remove());
     this.badges = [];
     this.layout = [];
+    this.clippers = [];
   }
 
   destroy(): void {
@@ -191,6 +233,11 @@ export class AnatomyMarkers {
       const rect = target.element.getBoundingClientRect();
       values.push(rect.left, rect.top, rect.width, rect.height, isShown(target.element, rect) ? 1 : 0);
     });
+    // A container that shrinks or moves changes what it clips, with every part in place.
+    this.clippers.forEach((el) => {
+      const box = clipBox(el);
+      values.push(box.left, box.top, box.right, box.bottom);
+    });
     return values;
   }
 
@@ -202,19 +249,12 @@ export class AnatomyMarkers {
   }
 
   position(): void {
-    this.layout = this.readLayout();
     const viewport: Box = { top: 0, left: 0, right: innerWidth, bottom: innerHeight };
     const rootArea = intersect(viewport, this.root.getBoundingClientRect());
-    const clips = new Map<Element, Box | null>();
+    const clipCache = new Map<Element, Box | null>();
     const clipOf = (el: Element): Box | null => {
-      if (!clips.has(el)) {
-        const style = getComputedStyle(el);
-        clips.set(
-          el,
-          CLIPPING.test(style.overflowX) || CLIPPING.test(style.overflowY) ? el.getBoundingClientRect() : null
-        );
-      }
-      return clips.get(el)!;
+      if (!clipCache.has(el)) clipCache.set(el, clips(el, getComputedStyle(el)) ? clipBox(el) : null);
+      return clipCache.get(el)!;
     };
     const visibleArea = (element: HTMLElement): Box => {
       let area = rootArea;
@@ -225,18 +265,28 @@ export class AnatomyMarkers {
       return area;
     };
 
+    // Read everything first, then write: a read after a write forces a style recalc per badge.
+    const measured = this.badges.map((badge) => {
+      const rect = badge.target.element.getBoundingClientRect();
+      return {
+        badge,
+        rect,
+        area: visibleArea(badge.target.element),
+        shown: isShown(badge.target.element, rect),
+        width: badge.el.offsetWidth || FALLBACK_SIZE,
+        height: badge.el.offsetHeight || FALLBACK_SIZE,
+      };
+    });
+
     const placed: Box[] = [];
 
-    this.badges.forEach(({ el, target }) => {
-      const rect = target.element.getBoundingClientRect();
-      const area = visibleArea(target.element);
-      if (!isShown(target.element, rect) || isEmpty(intersect(rect, area))) {
-        el.classList.add(HIDDEN_CLASS);
+    measured.forEach(({ badge, rect, area, shown, width, height }) => {
+      const { el } = badge;
+      if (!shown || isEmpty(intersect(rect, area))) {
+        hide(el);
         return;
       }
 
-      const width = el.offsetWidth || FALLBACK_SIZE;
-      const height = el.offsetHeight || FALLBACK_SIZE;
       const at = (left: number, top: number): Box => ({ left, top, right: left + width, bottom: top + height });
       const clamp = (box: Box): Box =>
         at(
@@ -274,20 +324,25 @@ export class AnatomyMarkers {
 
       const visible = intersect(box, area);
       if (isEmpty(visible)) {
-        el.classList.add(HIDDEN_CLASS);
+        hide(el);
         return;
       }
       placed.push(box);
 
-      el.style.transform = `translate(${box.left}px, ${box.top}px)`;
-      el.style.clipPath =
+      const transform = `translate(${box.left}px, ${box.top}px)`;
+      const clipPath =
         visible.top > box.top ||
         visible.left > box.left ||
         visible.right < box.right ||
         visible.bottom < box.bottom
           ? `inset(${visible.top - box.top}px ${box.right - visible.right}px ${box.bottom - visible.bottom}px ${visible.left - box.left}px)`
           : '';
-      el.classList.remove(HIDDEN_CLASS);
+      if (transform !== badge.transform) el.style.transform = badge.transform = transform;
+      if (clipPath !== badge.clipPath) el.style.clipPath = badge.clipPath = clipPath;
+      if (el.classList.contains(HIDDEN_CLASS)) el.classList.remove(HIDDEN_CLASS);
     });
+
+    this.clippers = [...clipCache].filter(([, box]) => box !== null).map(([el]) => el);
+    this.layout = this.readLayout();
   }
 }
