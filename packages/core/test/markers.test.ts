@@ -429,6 +429,89 @@ describe('markers', () => {
     c.destroy();
   });
 
+  it('live in the dialog that holds the root, so the top layer stays below them', () => {
+    document.body.innerHTML = '<dialog open><div id="root"><span data-part="pin"></span></div></dialog>';
+    const dialog = document.querySelector('dialog')!;
+    const root = document.getElementById('root')!;
+    setRect(root, { top: 0, left: 0, width: 400, height: 400 });
+    setRect(root.querySelector('[data-part="pin"]')!, { top: 100, left: 100, width: 20, height: 20 });
+    const c = createController({ root, markers: true });
+    expect(markers()[0].parentElement).toBe(dialog);
+    c.destroy();
+    expect(dialog.children).toHaveLength(1);
+  });
+
+  it('live in the popover that holds the root, open or not', () => {
+    document.body.innerHTML = '<div popover><div id="root"><span data-part="pin"></span></div></div>';
+    const root = document.getElementById('root')!;
+    const c = createController({ root, markers: true });
+    expect(markers()[0].parentElement).toBe(document.querySelector('[popover]'));
+    c.destroy();
+  });
+
+  it('start at the corner of a dialog that holds fixed boxes, like a transformed one', async () => {
+    document.body.innerHTML = '<dialog open><div id="root"><span data-part="pin"></span></div></dialog>';
+    const dialog = document.querySelector('dialog')!;
+    const root = document.getElementById('root')!;
+    setRect(root, { top: 0, left: 0, width: 400, height: 400 });
+    setRect(root.querySelector('[data-part="pin"]')!, { top: 100, left: 100, width: 20, height: 20 });
+    const c = createController({ root, markers: true });
+    expect(boxOf(markers()[0])).toMatchObject({ left: 80, top: 80 });
+    // The probe: the only element of the dialog that isn't the root or a badge.
+    const probe = [...dialog.children].find((el) => el !== root && !el.hasAttribute('data-anatomy-marker'))!;
+    setRect(probe, { top: 30, left: 50, width: 0, height: 0 });
+    await raf();
+    await raf();
+    expect(boxOf(markers()[0])).toMatchObject({ left: 30, top: 50 });
+    c.destroy();
+    expect(dialog.children).toHaveLength(1);
+  });
+
+  it('show with a display: contents root', () => {
+    document.body.innerHTML =
+      '<div id="root" style="display: contents"><span data-part="a"></span><span data-part="b"></span></div>';
+    const root = document.getElementById('root')!;
+    setRect(root, { top: 0, left: 0, width: 0, height: 0 });
+    setRect(root.querySelector('[data-part="a"]')!, { top: 100, left: 100, width: 40, height: 20 });
+    setRect(root.querySelector('[data-part="b"]')!, { top: 100, left: 160, width: 40, height: 20 });
+    const c = createController({ root, markers: true });
+    expect(visibleMarkers()).toHaveLength(2);
+    c.destroy();
+  });
+
+  it('keep following their parts with a display: contents root, which never intersects', async () => {
+    // @ts-expect-error test stub
+    globalThis.IntersectionObserver = IntersectionObserverStub;
+    document.body.innerHTML = '<div id="root" style="display: contents"><span data-part="a"></span></div>';
+    const root = document.getElementById('root')!;
+    const part = root.querySelector('[data-part="a"]')!;
+    setRect(part, { top: 100, left: 100, width: 40, height: 20 });
+    const c = createController({ root, markers: true });
+    IntersectionObserverStub.last!.callback([{ isIntersecting: false }]);
+    setRect(part, { top: 100, left: 200, width: 40, height: 20 });
+    await raf();
+    await raf();
+    expect(boxOf(markers()[0]).left).toBe(180);
+    c.destroy();
+  });
+
+  it("don't shrink a container's clip box by the rounding of its offset size", () => {
+    document.body.innerHTML =
+      '<div id="root"><div id="pane" style="overflow: hidden"><span data-part="end"></span></div></div>';
+    const root = document.getElementById('root')!;
+    const pane = document.getElementById('pane')!;
+    setRect(root, { top: 0, left: 0, width: 400, height: 400 });
+    setRect(pane, { top: 0, left: 0, width: 100.5, height: 20 });
+    for (const [key, value] of Object.entries({ offsetWidth: 101, offsetHeight: 20, clientWidth: 101, clientHeight: 20 })) {
+      Object.defineProperty(pane, key, { value });
+    }
+    setRect(root.querySelector('[data-part="end"]')!, { top: 0, left: 95, width: 5, height: 20 });
+    const c = createController({ root, markers: true });
+    // Clamped to the right edge of the padding box: 101 - 20, not 100.5 - 20.
+    expect(boxOf(markers()[0]).left).toBe(81);
+    c.destroy();
+  });
+
   it('pause while the root is off screen', async () => {
     // @ts-expect-error test stub
     globalThis.IntersectionObserver = IntersectionObserverStub;

@@ -3,10 +3,12 @@ import type {
   OverlayOptions,
   OverlayRenderContext,
 } from './types.js';
+import { createProbe, layerFor, originOf } from './layer.js';
 
 /**
  * AnatomyOverlay — renders position:fixed highlight boxes + name label chips
- * over target elements. Injected into document.body to escape ancestor
+ * over target elements. Injected into document.body (or the target's dialog or
+ * popover, to stay above the top layer) to escape ancestor
  * stacking contexts and CSS transforms.
  *
  * Theming: the injected stylesheet reads `--ca-*` custom properties with
@@ -88,6 +90,8 @@ function applyVars(el: HTMLElement, vars: Record<string, string>) {
 export class AnatomyOverlay {
   private overlays: HTMLDivElement[] = [];
   private labels: HTMLDivElement[] = [];
+  /** One probe per dialog or popover holding overlays: where its fixed boxes start. */
+  private probes = new Map<HTMLElement, HTMLElement>();
   private activeElements: HTMLElement[] = [];
   private activePart: AnatomyPartDefinition | null = null;
   private rafId: number | null = null;
@@ -134,7 +138,9 @@ export class AnatomyOverlay {
       if (this.options.className) div.className += ` ${this.options.className}`;
       div.setAttribute('aria-hidden', 'true');
       applyVars(div, this.vars);
-      document.body.appendChild(div);
+      const host = layerFor(element);
+      if (host !== document.body && !this.probes.has(host)) this.probes.set(host, createProbe(host));
+      host.appendChild(div);
       this.overlays.push(div);
 
       if (this.options.decorateOverlay) {
@@ -152,7 +158,7 @@ export class AnatomyOverlay {
         else if (custom instanceof Node) label.appendChild(custom);
         else label.textContent = part.name;
 
-        document.body.appendChild(label);
+        host.appendChild(label);
         this.labels.push(label);
       }
     });
@@ -175,6 +181,8 @@ export class AnatomyOverlay {
     }
     this.overlays.forEach((o) => o.remove());
     this.labels.forEach((l) => l.remove());
+    this.probes.forEach((probe) => probe.remove());
+    this.probes.clear();
     this.overlays = [];
     this.labels = [];
     this.activeElements = [];
@@ -208,8 +216,10 @@ export class AnatomyOverlay {
       if (!overlay) return;
 
       const rect = el.getBoundingClientRect();
-      const top = rect.top - pad;
-      const left = rect.left - pad;
+      // Inside a transformed dialog, fixed boxes start at its corner.
+      const origin = originOf(this.probes.get(overlay.parentElement as HTMLElement) ?? null);
+      const top = rect.top - pad - origin.top;
+      const left = rect.left - pad - origin.left;
       const width = rect.width + pad * 2;
       const height = rect.height + pad * 2;
 
@@ -223,7 +233,7 @@ export class AnatomyOverlay {
 
       // Place label chip above the overlay; flip below if too close to top
       const labelTop = top - LABEL_HEIGHT - LABEL_OFFSET;
-      const finalTop = labelTop < 4 ? top + height + LABEL_OFFSET : labelTop;
+      const finalTop = labelTop + origin.top < 4 ? top + height + LABEL_OFFSET : labelTop;
       label.style.top = `${finalTop}px`;
       label.style.left = `${left}px`;
     });
